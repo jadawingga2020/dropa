@@ -1,0 +1,283 @@
+{
+ "version": 1,
+ "checked": "2026-12-24",
+ "disclaimer_th": "รวบรวมจากแหล่งออนไลน์ ไม่ได้รับการรับรองจากเจ้าของสูตร",
+ "recipes": [
+  {
+   "id": "jaafar2026",
+   "brewer_name": "Nas Jaafar (Malaysia)",
+   "event": "World Brewers Cup 2026 (แชมป์)",
+   "dripper": "UFO V3 บนฐาน Hario Switch",
+   "dose_g": 15,
+   "water_g": 200,
+   "ratio": 13.3,
+   "temp_c": "92",
+   "total_sec": 130,
+   "grind": "กลาง (~700 µm)",
+   "timing_estimated": false,
+   "steps": [
+    {
+     "at_sec": 0,
+     "pour_to_g": 100,
+     "temp_c": 92,
+     "action": "เปิดวาล์ว รินวน"
+    },
+    {
+     "at_sec": 58,
+     "pour_to_g": 100,
+     "temp_c": null,
+     "action": "ปิดวาล์ว"
+    },
+    {
+     "at_sec": 60,
+     "pour_to_g": 200,
+     "temp_c": 92,
+     "action": "รินแบบแช่"
+    },
+    {
+     "at_sec": 120,
+     "pour_to_g": 200,
+     "temp_c": null,
+     "action": "เปิดวาล์ว ปล่อยไหลจนหมด"
+    }
+   ],
+   "note_th": "ต้องมีดริปเปอร์แบบเปิด/ปิดวาล์วได้",
+   "sources": [
+    "https://gota.cafe/en/recipes/ufo/ufo-jaafar-wbrc",
+    "https://www.coffeenotes.fyi/recipe/ufo-v3-nas-jaafar-wbc-2026"
+   ]
+  },
+  {
+   "id": "peng2025",
+   "brewer_name": "George Jinyang Peng (China)",
+   "event": "World Brewers Cup 2025 (แชมป์)",
+   "dripper": "SOLO Dripper",
+   "dose_g": 15,
+   "water_g": 210,
+   "ratio": 14.0,
+   "temp_c": "96 → 80",
+   "total_sec": 105,
+   "grind": "กลาง",
+   "timing_estimated": false,
+   "steps": [
+    {
+     "at_sec": 0,
+     "pour_to_g": 30,
+     "temp_c": 96,
+     "action": "บลูมวนเบาๆ"
+    },
+    {
+     "at_sec": 30,
+     "pour_to_g": 120,
+     "temp_c": 96,
+     "action": "ริน"
+    },
+    {
+     "at_sec": 70,
+     "pour_to_g": 210,
+     "temp_c": 80,
+     "action": "รินผ่าน Melodrip"
+    }
+   ],
+   "note_th": "ใช้น้ำ 2 อุณหภูมิ",
+   "sources": [
+    "https://europeancoffeetrip.com/winning-pourover-recipe-solo-dripper/",
+    "https://sprudge.com/how-to-brew-coffee-like-the-2025-world-brewers-cup-champion-338576.html"
+   ]
+  },
+  {
+   "id": "wolfl2024",
+   "brewer_name": "Martin Wölfl (Austria)",
+   "event": "World Brewers Cup 2024 (แชมป์)",
+   "dripper": "OREA V4 (ก้น Fast)",
+   "dose_g": 17,
+   "water_g": 270,
+   "ratio": 15.9,
+   "temp_c": "93",
+   "total_sec": 140,
+   "grind": "กลางค่อนละเอียด (~490 µm)",
+   "timing_estimated": false,
+   "steps": [
+    {
+     "at_sec": 0,
+     "pour_to_g": 60,
+     "temp_c": 93,
+     "action": "บลูม"
+    },
+    {
+     "at_sec": 40,
+     "pour_to_g": 120,
+     "temp_c": 93,
+     "action": "ริน"
+    },
+    {
+     "at_sec": 80,
+     "pour_to_g": 170,
+     "temp_c": 93,
+     "action": "ริน"
+    },
+    {
+     "at_sec": 120,
+     "pour_to_g": 270,
+     "temp_c": 93,
+     "action": "รินรอบสุดท้าย"
+    }
+   ],
+   "note_th": "ต้นฉบับใช้ Melodrip",
+   "sources": [
+    "https://www.cup-timer.com/en/recipe/martin-wolfl-wbrc-2024",
+    "https://europeancoffeetrip.com/winning-pour-over-recipe-martin-woelfl/"
+   ]
+  },
+  {
+   "id": "medina2023",
+   "brewer_name": "Carlos Medina (Chile)",
+   "event": "World Brewers Cup 2023 (แชมป์)",
+   "dripper": "ORIGAMI Air S",
+   "dose_g": 15.5,
+   "water_g": 250,
+   "ratio": 16.1,
+   "temp_c": "91",
+   "total_sec": 170,
+   "grind": "ปรับตามเครื่องบด",
+   "timing_estimated": true,
+   "steps": [
+    {
+     "at_sec": 0,
+     "pour_to_g": 50,
+     "temp_c": 91,
+     "action": "รินวน 50 g"
+    },
+    {
+     "at_sec": 30,
+     "pour_to_g": 100,
+     "temp_c": 91,
+     "action": "รินวน 50 g"
+    },
+    {
+     "at_sec": 60,
+     "pour_to_g": 150,
+     "temp_c": 91,
+     "action": "รินวน 50 g"
+    },
+    {
+     "at_sec": 90,
+     "pour_to_g": 200,
+     "temp_c": 91,
+     "action": "รินวน 50 g"
+    },
+    {
+     "at_sec": 120,
+     "pour_to_g": 250,
+     "temp_c": 91,
+     "action": "รินวน 50 g"
+    }
+   ],
+   "note_th": "รินเท่ากัน 5 รอบ ทุก 30 วินาที เวลาจบเป็นค่าประมาณ",
+   "sources": [
+    "https://en.wikipedia.org/wiki/World_Brewers_Cup",
+    "https://www.slowpoursupply.co/pages/recipe-recap-carlos-medina-s-representing-chile-world-brewers-cup-champion-recipe"
+   ]
+  },
+  {
+   "id": "winton2021",
+   "brewer_name": "Matt Winton (Switzerland)",
+   "event": "World Brewers Cup 2021 (แชมป์)",
+   "dripper": "Hario V60 โลหะ",
+   "dose_g": 20,
+   "water_g": 300,
+   "ratio": 15.0,
+   "temp_c": "93 → 88",
+   "total_sec": 210,
+   "grind": "ค่อนหยาบ",
+   "timing_estimated": true,
+   "steps": [
+    {
+     "at_sec": 0,
+     "pour_to_g": 60,
+     "temp_c": 93,
+     "action": "บลูม"
+    },
+    {
+     "at_sec": 40,
+     "pour_to_g": 120,
+     "temp_c": 88,
+     "action": "ริน"
+    },
+    {
+     "at_sec": 75,
+     "pour_to_g": 180,
+     "temp_c": 88,
+     "action": "ริน"
+    },
+    {
+     "at_sec": 110,
+     "pour_to_g": 240,
+     "temp_c": 88,
+     "action": "ริน"
+    },
+    {
+     "at_sec": 145,
+     "pour_to_g": 300,
+     "temp_c": 88,
+     "action": "ริน"
+    }
+   ],
+   "note_th": "ต้นฉบับรินรอบถัดไปเมื่อน้ำใกล้ไหลหมด เวลาในแอพเป็นค่าประมาณ",
+   "sources": [
+    "https://honestcoffeeguide.com/brew-recipes/matt-winton-v60-five-pour/",
+    "https://en.wikipedia.org/wiki/World_Brewers_Cup"
+   ]
+  },
+  {
+   "id": "kasuya2016",
+   "brewer_name": "Tetsu Kasuya (Japan) 4:6",
+   "event": "World Brewers Cup 2016 (แชมป์)",
+   "dripper": "Hario V60",
+   "dose_g": 20,
+   "water_g": 300,
+   "ratio": 15.0,
+   "temp_c": "92",
+   "total_sec": 210,
+   "grind": "หยาบปานกลาง",
+   "timing_estimated": false,
+   "steps": [
+    {
+     "at_sec": 0,
+     "pour_to_g": 60,
+     "temp_c": 92,
+     "action": "ริน 60 g"
+    },
+    {
+     "at_sec": 45,
+     "pour_to_g": 120,
+     "temp_c": 92,
+     "action": "ริน 60 g"
+    },
+    {
+     "at_sec": 90,
+     "pour_to_g": 180,
+     "temp_c": 92,
+     "action": "ริน 60 g"
+    },
+    {
+     "at_sec": 135,
+     "pour_to_g": 240,
+     "temp_c": 92,
+     "action": "ริน 60 g"
+    },
+    {
+     "at_sec": 180,
+     "pour_to_g": 300,
+     "temp_c": 92,
+     "action": "ริน 60 g"
+    }
+   ],
+   "note_th": "สูตรสมดุลที่เผยแพร่ทั่วไป ปรับสัดส่วน 2 รอบแรกเพื่อเปลี่ยนความหวาน/เปรี้ยวได้",
+   "sources": [
+    "https://www.timer.coffee/recipes/v60/tetsu-kasuya-4-6-method/",
+    "https://en.wikipedia.org/wiki/World_Brewers_Cup"
+   ]
+  }
+ ]
+}

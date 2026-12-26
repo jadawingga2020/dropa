@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DROPA connect</title>
+<style>
+body{margin:0;background:#050506;color:#fff;font-family:"Noto Sans Thai",system-ui,sans-serif}.w{max-width:420px;margin:auto;padding:16px}
+.r{position:relative;height:250px;display:flex;align-items:center;justify-content:center}
+.r i{position:absolute;width:150px;height:150px;border:2px solid #FF5A1F;border-radius:50%;animation:p 2.4s ease-out infinite}.r i:nth-child(2){animation-delay:.8s}.r i:nth-child(3){animation-delay:1.6s}
+@keyframes p{from{transform:scale(.8);opacity:.9}to{transform:scale(1.7);opacity:0}}
+.core{width:120px;height:120px;border-radius:50%;background:#141417;border:2px solid #2A2A30;display:flex;align-items:center;justify-content:center;z-index:1}
+h1{font-size:22px;font-weight:600;text-align:center;margin:8px 0 4px}p{text-align:center;color:#9A9AA2;font-size:14px;margin:0 0 18px}
+.card{display:flex;align-items:center;gap:12px;background:#141417;border:1px solid #2A2A30;border-radius:16px;padding:14px}
+button{border:0;border-radius:999px;padding:11px 18px;background:#FF5A1F;color:#fff;font-size:14px;font-weight:600}.g{background:#232328}
+details{margin-top:16px;color:#9A9AA2;font-size:13px}nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:24px}nav button{padding:6px 10px;font-size:12px}
+[hidden]{display:none!important}
+</style></head><body><div class="w">
+<div class="r"><i></i><i></i><i></i><div class="core" id="core"><svg width="80" height="46" viewBox="0 0 80 46"><rect x="12" y="2" width="56" height="7" rx="3" fill="#6A6D74"/><rect x="4" y="11" width="72" height="30" rx="9" fill="#232327" stroke="#8D8A84"/><rect x="34" y="18" width="34" height="15" rx="4" fill="#07110C"/><path d="M42 26H60" stroke="#3DDC97" stroke-width="2" stroke-dasharray="4 3"/><circle cx="16" cy="26" r="4" fill="#666"/></svg></div></div>
+<h1 id="t"></h1><p id="s"></p>
+<div class="card" id="card"><svg width="28" height="24"><path d="M4 20V15M11 20V11M18 20V7" stroke="#3DDC97" stroke-width="4" stroke-linecap="round"/><path d="M25 20V3" stroke="#3A3A40" stroke-width="4" stroke-linecap="round"/></svg><div style="flex:1"><b id="nm">ตาชั่งของผม</b><div style="font-size:12px;color:#8C8C94">✎ แตะเพื่อตั้งชื่อ</div></div><button id="b"></button></div>
+<div style="text-align:center;margin-top:14px"><button class="g" id="b2"></button></div>
+<details><summary>ข้อมูลสำหรับนักพัฒนา</summary><p style="text-align:left">MAC · dBm · services · packet log · ส่งออก log</p></details>
+<nav id="nav"></nav></div>
+<script>
+const $=i=>document.getElementById(i);
+const S={scan:['กำลังหาตาชั่ง…','เปิดตาชั่งและวางไว้ใกล้มือถือ','เชื่อมต่อ','หยุดสแกน','#2A2A30',1,1],
+none:['ไม่พบตาชั่ง','เช็กว่าเปิดตาชั่ง Bluetooth และปิดแอพอื่นที่ต่ออยู่','','สแกนใหม่','#2A2A30',0,0],
+ing:['กำลังเชื่อมต่อ…','รอสักครู่','ยกเลิก','','#FF5A1F',1,1],
+ok:['เชื่อมต่อแล้ว','ครั้งหน้าจะต่อให้อัตโนมัติ','ตัดการเชื่อมต่อ','ลืมอุปกรณ์','#3DDC97',0,1],
+err:['เชื่อมต่อไม่สำเร็จ','ลองเข้าใกล้ตาชั่งแล้วเชื่อมต่ออีกครั้ง','ลองอีกครั้ง','สแกนใหม่','#FF2D3D',0,1]};
+const L={scan:'สแกน',none:'ไม่พบ',ing:'กำลังต่อ',ok:'ต่อแล้ว',err:'ผิดพลาด'};
+function set(k){const a=S[k];$('t').textContent=a[0];$('s').textContent=a[1];$('b').textContent=a[2];$('b2').textContent=a[3];$('b2').hidden=!a[3];$('core').style.borderColor=a[4];document.querySelectorAll('.r i').forEach(e=>e.hidden=!a[5]);$('card').hidden=!a[6];}
+for(const k in S){const b=document.createElement('button');b.className='g';b.textContent=L[k];b.onclick=()=>set(k);$('nav').appendChild(b);}
+set((location.hash||'#scan').slice(1));
+</script></body></html>

@@ -1,0 +1,92 @@
+# Codemagic CI/CD configuration for DROPA.
+# The Flutter project lives at the root of this repository (there is no `app`
+# subfolder). Bundle ID: com.dropa.dropa · iOS Deployment Target: 15.0
+# Flutter Channel/Version: stable (developed on Flutter 3.50.3 / Dart 3.14.3)
+#
+# The iOS project uses Flutter's Swift Package Manager integration, so there is
+# no committed Podfile; the scripts only run `pod install` when a Podfile exists.
+#
+# SECURITY: Never store Apple passwords, private keys, or API keys in this file
+# or in the repository. Configure signing credentials in the Codemagic UI.
+workflows:
+  ios-unsigned:
+    name: DROPA iOS unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install dependencies & resolve iOS packages
+        script: |
+          set -e
+          flutter pub get
+          if [ -f ios/Podfile ]; then
+            (cd ios && pod install --repo-update)
+          fi
+      - name: Analyze & run automated tests
+        script: |
+          set -e
+          flutter analyze
+          flutter test
+      - name: Build unsigned iOS release & package IPA
+        script: |
+          set -e
+          flutter build ios --release --no-codesign 2>&1 | tee build-ios-unsigned.log
+          cd build/ios/iphoneos
+          mkdir -p Payload
+          cp -R Runner.app Payload/
+          mkdir -p ../ipa
+          zip -qry ../ipa/Dropa-unsigned.ipa Payload
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build-ios-unsigned.log
+
+  # Signed release workflow for TestFlight / App Store Connect.
+  # Before running:
+  #   1. Connect your App Store Connect API Key in Codemagic UI (Teams -> Integrations).
+  #   2. Upload or configure your Apple Distribution Certificate & Provisioning Profile
+  #      for bundle identifier `com.dropa.dropa`.
+  #   3. Enable publishing below only after the project owner explicitly authorizes TestFlight upload.
+  ios-release:
+    name: DROPA iOS signed IPA (App Store / TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.dropa.dropa
+    scripts:
+      - name: Install dependencies & resolve iOS packages
+        script: |
+          set -e
+          flutter pub get
+          if [ -f ios/Podfile ]; then
+            (cd ios && pod install --repo-update)
+          fi
+      - name: Analyze & run automated tests
+        script: |
+          set -e
+          flutter analyze
+          flutter test
+      - name: Set up automatic code signing
+        script: |
+          set -e
+          xcode-project use-profiles --project ios/Runner.xcodeproj
+      - name: Build signed IPA release
+        script: |
+          set -e
+          flutter build ipa --release \
+            --export-options-plist=/Users/builder/export_options.plist \
+            2>&1 | tee build-ios-release.log
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build-ios-release.log
+    # publishing:
+    #   app_store_connect:
+    #     auth: integration
+    #     submit_to_testflight: true

@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DROPA guided</title><style>
+body{margin:0;background:#050506;color:#fff;font-family:"Noto Sans Thai",system-ui,sans-serif}main{max-width:420px;margin:auto;padding:16px}
+.c{background:#141417;border-radius:16px;padding:14px;margin:10px 0}button,select,input{font:inherit;color:#fff;background:#232328;border:0;border-radius:12px;padding:12px}
+button.o{background:#FF5A1F;font-weight:600}.w{width:100%;box-sizing:border-box;margin-top:8px}.r{display:flex;gap:8px}.r>*{flex:1}label{display:block;margin:8px 0}small{color:#9A9AA2}
+#big{font-size:88px;font-weight:700;text-align:center;line-height:1.1;font-variant-numeric:tabular-nums}.m{text-align:center}progress{width:100%;accent-color:#FF5A1F}</style></head><body><main id="m"></main><script>
+const R=[{n:'Tetsu Kasuya 4:6',d:20,t:'92°C',g:'หยาบปานกลาง',e:210,s:[[0,60],[45,120],[90,180],[135,240],[180,300]]},
+{n:'Martin Wölfl 2024',d:17,t:'93°C',g:'กลางค่อนละเอียด',e:140,s:[[0,60],[40,120],[80,170],[120,270]]},
+{n:'George Peng 2025',d:15,t:'96°C → 80°C (รอบ 3)',g:'กลาง',e:105,s:[[0,30],[30,120],[70,210]]}];
+const $=i=>document.getElementById(i),m=$('m');let r,k,dose,S,E,t0,paused,acc,tm,step,log,lock;
+const say=x=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.lang='th-TH';speechSynthesis.speak(u)}catch(e){}navigator.vibrate&&navigator.vibrate(200)};
+const load=()=>{try{return JSON.parse(localStorage.j||'[]')}catch(e){return[]}};
+function home(){clearInterval(tm);lock&&lock.release();lock=null;m.innerHTML=`<h2>โหมดนำดริป</h2><div class="c"><select id="rc" class="w">${R.map((x,i)=>`<option value="${i}">${x.n}</option>`).join('')}</select>
+<label>ผงกาแฟ (g) <input id="ds" type="number" min="8" max="40" style="width:90px"></label><small id="info"></small></div>
+<div class="c"><b>เช็กก่อนชง</b>${['ล้างกระดาษกรองและอุ่นอุปกรณ์','น้ำได้อุณหภูมิแล้ว','บดกาแฟและเกลี่ยหน้าเรียบ','กด Tare ตาชั่ง (ถ้ามี)'].map(x=>`<label><input type="checkbox"> ${x}</label>`).join('')}</div>
+<button class="o w" id="go">Start</button><div class="c"><b>สมุดบันทึก</b><div id="jr"></div></div>`;
+const up=()=>{const x=R[$('rc').value],d=+$('ds').value||x.d;$('info').textContent=`น้ำ ${Math.round(x.s.at(-1)[1]*d/x.d)} g · ${x.t} · บด${x.g}`};
+$('rc').onchange=()=>{$('ds').value=R[$('rc').value].d;up()};$('ds').oninput=up;$('rc').onchange();$('go').onclick=start;
+const j=load();$('jr').textContent=j.length?'':'ยังไม่มีบันทึก';j.slice(-5).reverse().forEach(x=>{const p=document.createElement('p');p.textContent=`${x.date} · ${x.n} ${x.d} g · ${x.taste} · ${x.note}`;$('jr').appendChild(p)})}
+function start(){r=R[$('rc').value];dose=Math.min(40,Math.max(8,+$('ds').value||r.d));k=dose/r.d;S=r.s.map(([a,g])=>[a,Math.round(g*k)]);E=r.e;step=-1;acc=0;paused=false;log=[];t0=Date.now();
+navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>lock=l).catch(()=>{});
+m.innerHTML=`<p class="m" id="lb"></p><div id="big">0</div><p class="m">g · เป้าขั้นนี้ <b id="tg"></b> g</p><progress id="pg" max="1"></progress><p class="m" id="nx"></p>
+<div class="c"><small>ตาชั่งของคุณตอนจบการริน</small><div class="r">${['น้อยไป','พอดี','เกิน'].map(x=>`<button data-f="${x}">${x}</button>`).join('')}</div><small id="fb">เป้าเป็นน้ำหนักสะสม ขั้นต่อไปรินให้ถึงเลขเป้าได้เลย</small></div>
+<div class="r"><button id="pa">พัก</button><button id="st">ยกเลิก</button></div>`;
+m.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{log[step]=b.dataset.f;$('fb').textContent='บันทึกแล้ว: ขั้น '+(step+1)+' '+b.dataset.f});
+$('pa').onclick=()=>{if(paused)t0=Date.now();else acc+=(Date.now()-t0)/1000;paused=!paused;$('pa').textContent=paused?'ชงต่อ':'พัก'};$('st').onclick=home;tm=setInterval(tick,100);tick()}
+let warned;function tick(){if(paused)return;const t=acc+(Date.now()-t0)/1000;if(t>=E)return rate();
+let i=0;S.forEach((s,n)=>{if(t>=s[0])i=n});if(i!==step){step=i;warned=false;say(`รินถึง ${S[i][1]} กรัม`)}
+const a=S[i][0],g=S[i][1],p=i?S[i-1][1]:0,n=i+1<S.length?S[i+1][0]:E,dur=Math.min(Math.max((g-p)/5,5),n-a-3),f=Math.min(1,(t-a)/dur);
+$('big').textContent=Math.round(p+(g-p)*f);$('tg').textContent=g;$('lb').textContent=`ขั้น ${i+1}/${S.length} · ${f<1?'ริน':'หยุด รอ'} · ${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+$('pg').value=(t-a)/(n-a);$('nx').textContent=(i+1<S.length?'ขั้นต่อไปในอีก ':'จบในอีก ')+Math.ceil(n-t)+' วิ';if(n-t<=3&&!warned){warned=true;say('เตรียมตัว')}}
+function rate(){clearInterval(tm);say('ชงเสร็จแล้ว');const A={'พอดี':'เก็บสูตรนี้ไว้ได้เลย','เปรี้ยวไป':'แก้วหน้าบดละเอียดขึ้น 1 ระดับ','ขมไป':'แก้วหน้าบดหยาบขึ้น 1 ระดับ','จางไป':'แก้วหน้าลดน้ำ หรือเพิ่มผงกาแฟ 1 g','เข้มไป':'แก้วหน้าเพิ่มน้ำเล็กน้อย'};
+m.innerHTML=`<h2>รสชาติเป็นยังไง</h2>${Object.keys(A).map(x=>`<button class="w" data-t="${x}">${x}</button>`).join('')}<p class="c" id="ad">เลือกรสที่ตรงที่สุด</p><input class="w" id="nt" placeholder="เมล็ด เบอร์บด หรือโน้ต"><button class="o w" id="sv">บันทึก</button>`;
+let taste='ไม่ได้ให้คะแนน';m.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{taste=b.dataset.t;$('ad').textContent=A[taste]});
+$('sv').onclick=()=>{const j=load();j.push({date:new Date().toLocaleDateString('th-TH'),n:r.n,d:dose,taste,note:$('nt').value,steps:log});try{localStorage.j=JSON.stringify(j)}catch(e){}home()}}
+home();
+</script></body></html>

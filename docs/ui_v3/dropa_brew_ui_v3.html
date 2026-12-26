@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DROPA brew v3</title>
+<style>body{margin:0;background:#050506;color:#fff;font-family:"Noto Sans Thai",system-ui,sans-serif}.w{max-width:430px;margin:auto}svg{display:block;width:100%;user-select:none;-webkit-touch-callout:none}button{flex:1;margin:4px;padding:12px;border-radius:10px;border:1px solid #444;background:#1c1c1f;color:#fff}.r{display:flex;padding:0 8px}</style></head><body><div class="w">
+<svg id="svg" viewBox="0 0 360 450">
+<defs><clipPath id="cone"><path d="M114 54L172 156H208L266 54Z"/></clipPath>
+<path id="fp" d="M116 164L128 173C131 181 131 190 129 200L108 300Q105 312 112 320L123 331Q126 334 132 334H248Q254 334 257 331L268 320Q275 312 272 300L251 200C249 188 250 176 254 165Z"/><clipPath id="flask"><use href="#fp"/></clipPath>
+<linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1D6" stop-opacity=".34"/><stop offset=".55" stop-color="#FFF1D6" stop-opacity=".13"/><stop offset="1" stop-color="#FFF1D6" stop-opacity="0"/></linearGradient>
+<radialGradient id="pool"><stop offset="0" stop-color="#FFF1D6" stop-opacity=".55"/><stop offset="1" stop-color="#FFF1D6" stop-opacity="0"/></radialGradient></defs>
+<g id="bg"><rect width="360" height="450" fill="#050506"/><image id="photo" width="360" height="450" preserveAspectRatio="xMidYMid slice"/><rect id="shade" width="360" height="450" opacity="0"/></g>
+<g id="light" style="pointer-events:none"><path d="M166 24H194L338 432H22Z" fill="url(#beam)" opacity=".6"/><path d="M172 24H188L282 432H78Z" fill="url(#beam)"/><ellipse cx="180" cy="425" rx="170" ry="26" fill="url(#pool)"/></g>
+<g transform="translate(0,34)" style="pointer-events:none">
+<g fill="none" stroke-width="10" stroke-linecap="round"><path d="M34.3 223A155 155 0 1 1 325.7 223" stroke="#fff" stroke-opacity=".14"/><path id="arc" stroke="#FF5A1F"/></g>
+<g text-anchor="middle" fill="#fff"><text id="big" x="180" y="96" font-size="56" font-weight="700">0.0</text><text id="sub" x="180" y="120" font-size="13" fill="#C4C4CA"></text>
+<text x="44" y="262" font-size="12" fill="#B0B0B8">อัตราส่วน</text><text id="ra" x="44" y="288" font-size="21" font-weight="700"></text><text x="316" y="262" font-size="12" fill="#B0B0B8">ไหล g/s</text><text id="fr" x="316" y="288" font-size="21" font-weight="700"></text></g>
+<g transform="translate(62.2,142.4) scale(0.62)">
+<rect x="42" y="384" width="296" height="24" rx="5" fill="#4A2116"/><rect x="42" y="384" width="296" height="7" rx="3" fill="#B0673F"/>
+<rect x="112" y="334" width="156" height="10" rx="2" fill="#55585E"/><rect x="88" y="341" width="204" height="38" rx="13" fill="#1C1C1F" stroke="#8D8A84"/><rect x="192" y="350" width="82" height="22" rx="5" fill="#07110C"/>
+<text id="sd" x="233" y="367" text-anchor="middle" font-family="monospace" font-size="17" fill="#3DDC97"></text>
+<circle cx="112" cy="361" r="8" fill="#2A2A2E" stroke="#999"/><circle cx="140" cy="361" r="8" fill="#2A2A2E" stroke="#999"/>
+<rect x="58" y="52" width="9" height="330" rx="4" fill="#3E4147"/><rect x="65" y="56" width="1.5" height="320" fill="#E9E2D2"/><rect x="49" y="376" width="27" height="10" rx="3" fill="#5A5E65"/>
+<path d="M142 74A48 7 0 0 1 238 74" fill="none" stroke="#5A5E65" stroke-width="5"/>
+<path d="M252 180H287Q300 180 299 193L294 240Q293 249 286 254L266 270" fill="none" stroke="#EDF3F6" stroke-width="10"/>
+<g clip-path="url(#flask)"><rect x="90" y="160" width="200" height="180" fill="#FFF4DE" fill-opacity=".14"/><path id="liq" fill="#5A2A0E"/><rect x="90" y="325" width="200" height="10" fill="#FFF1D6" fill-opacity=".35"/></g>
+<use href="#fp" fill="none" stroke="#DCE6EC" stroke-width="3"/>
+<line id="stream" x1="190" y1="129" x2="190" y2="323" stroke="#C4773C" stroke-width="3" stroke-dasharray="7 4"/>
+<line x1="126" y1="229.2" x2="208" y2="229.2" stroke="#3DDC97" stroke-width="2.5" stroke-dasharray="6 5"/>
+<path d="M236 305.8H248M246 286.7H265M236 267.5H248M240 248.3H256M232 229.2H244M232 210H247" stroke="#fff" stroke-width="2.5"/>
+<g text-anchor="end" font-size="17" font-weight="700" fill="#fff" stroke="#1A0C05" stroke-width="3" style="paint-order:stroke"><text x="240" y="292.7">100</text><text x="234" y="254.3">200</text><text x="226" y="216">300 g</text></g>
+<g transform="translate(0,-36)"><g clip-path="url(#cone)"><rect x="100" y="108" width="180" height="60" fill="#3A1C0C"/></g>
+<path d="M114 54L172 156H208L266 54Z" fill="#FFF0D7" fill-opacity=".45" stroke="#FFE9C4" stroke-width="2"/>
+<path d="M130 62L176 150M152 62L182 152M178 62L190 152M204 62L198 152M228 62L206 152" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
+<g fill="none" stroke="#E08A4E" stroke-width="6"><ellipse cx="190" cy="54" rx="78" ry="9"/><circle cx="272" cy="78" r="11"/></g><rect x="152" y="155" width="76" height="10" rx="5" fill="#E08A4E"/></g>
+<path d="M142 74A48 7 0 0 0 238 74M72 74H142" fill="none" stroke="#777C85" stroke-width="6"/><rect x="38" y="64" width="38" height="20" rx="4" fill="#5A5E65"/>
+</g></g>
+<g id="lamp"><rect x="140" width="80" height="48" fill="transparent"/><path d="M177 0H183V8H177ZM164 8H196L201 22H159Z" fill="#4A4A50"/><ellipse id="bulb" cx="180" cy="23" rx="19" ry="3.5" fill="#FFF6E2"/></g></svg>
+<div class="r"><button id="pp">Pause</button><button id="rs">Reset</button><button id="cl">พื้นดำ</button></div><input type="file" id="file" accept="image/*" hidden></div>
+<script>
+const $=i=>document.getElementById(i);let w=+(new URLSearchParams(location.search).get('w')||0),t=0,playing=!location.search,phase=0,last=performance.now(),lit=true,down=0;
+$('lamp').onclick=()=>{lit=!lit;$('light').style.display=lit?'':'none';$('bulb').setAttribute('fill',lit?'#FFF6E2':'#3A3A3E')};
+$('bg').onpointerdown=()=>down=Date.now();$('bg').onpointerup=()=>{if(down&&Date.now()-down>=600)$('file').click();down=0};$('svg').oncontextmenu=e=>e.preventDefault();
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;$('photo').setAttribute('href',URL.createObjectURL(f));$('shade').setAttribute('opacity','.55')};
+$('cl').onclick=()=>{$('photo').removeAttribute('href');$('shade').setAttribute('opacity','0')};
+$('pp').onclick=()=>{playing=!playing;$('pp').textContent=playing?'Pause':'Play'};$('rs').onclick=()=>{w=0;t=0};
+function draw(){const on=playing&&w<300,f=Math.min(1,w/250),a=(200-220*f)*Math.PI/180,arc=$('arc');arc.style.display=f>.003?'':'none';
+arc.setAttribute('d',`M34.3 223A155 155 0 ${220*f>180?1:0} 1 ${180+155*Math.cos(a)} ${170-155*Math.sin(a)}`);arc.setAttribute('stroke',w>255?'#FF2D3D':'#FF5A1F');
+$('big').textContent=$('sd').textContent=w.toFixed(1);$('sub').textContent='g จาก 250 g · '+String(t/60|0).padStart(2,'0')+':'+String((t|0)%60).padStart(2,'0');
+$('ra').textContent='1:'+(w/16).toFixed(1);$('fr').textContent=(on?3.5:0).toFixed(1);
+const y=325-w/300*115;let d='M80 '+y;for(let x=80;x<=300;x+=10)d+=` L${x} ${y+Math.sin(x/18+phase)*(on?1.8:.8)}`;$('liq').setAttribute('d',d+' L300 360L80 360Z');
+const s=$('stream');s.setAttribute('y2',y);s.style.display=on?'':'none';s.setAttribute('stroke-dashoffset',-phase*14)}
+function tick(n){const dt=Math.min((n-last)/1000,.1);last=n;if(playing&&w<300){w=Math.min(300,w+3.5*dt);t+=dt;phase+=dt*3}draw();requestAnimationFrame(tick)}
+draw();requestAnimationFrame(tick);
+</script></body></html>
