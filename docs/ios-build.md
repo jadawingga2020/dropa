@@ -8,7 +8,8 @@ already set up for release builds:
 - Test Target Bundle ID: `com.dropa.dropa.RunnerTests`
 - Display Name: `DROPA`
 - App Version / Build Number: read from `pubspec.yaml` at the repository root
-  (`1.0.0+1` for v1) via `$(FLUTTER_BUILD_NAME)` / `$(FLUTTER_BUILD_NUMBER)`
+  (current `main` / v2: `1.1.0+2`; tag `v1`: `1.0.0+1`) via
+  `$(FLUTTER_BUILD_NAME)` / `$(FLUTTER_BUILD_NUMBER)`
 - iOS Deployment Target: `15.0`
 - Flutter / Dart tested on: Flutter `3.50.3` (stable) / Dart `3.14.3`
 - Permissions in `Info.plist`: `NSBluetoothAlwaysUsageDescription`,
@@ -42,8 +43,9 @@ already set up for release builds:
    ```
 
    The signed IPA is written to `build/ios/ipa/`. Copy it to e.g.
-   `D:\DROPA\Dropa-v1.ipa` (or a Mac/CI artifact store) and record its SHA-256
-   in `docs/releases.md`.
+   `D:\DROPA\Dropa-v2.ipa` (or a Mac/CI artifact store) — for the current v2
+   build the IPA should report version `1.1.0` (build `2`) — and record its
+   SHA-256 in `docs/releases.md`.
 
 ## Option B — Codemagic Cloud CI/CD (no Mac needed)
 
@@ -93,6 +95,8 @@ paste them into source code):
 ## Important
 
 Both Android and iOS read the version from `pubspec.yaml` at the repository
-root. Always let `flutter pub get` regenerate `ios/Flutter/Generated.xcconfig`
+root (currently `1.1.0+2` for v2; build from `main`, or check out tag `v1` to
+rebuild the older `1.0.0+1`). Always let `flutter pub get` regenerate
+`ios/Flutter/Generated.xcconfig`
 and the Swift package on the macOS build machine; do not copy Windows paths
 (`.dart_tool/`, `ios/Flutter/ephemeral/`) to macOS or commit them.

@@ -230,3 +230,30 @@ class DeviceBrewBackgroundStore implements BrewBackgroundStore {
     }
   }
 }
+
+/// Persists whether the Brew screen uses the photorealistic Option C studio
+/// scene (`true`) or the classic vector scene (`false`). Kept separate from
+/// [BrewBackgroundStore] so existing test fakes stay unchanged.
+abstract class BrewSceneStyleStore {
+  Future<bool?> loadUseStudioStyle();
+
+  Future<void> saveUseStudioStyle(bool value);
+}
+
+class SharedPreferencesBrewSceneStyleStore implements BrewSceneStyleStore {
+  const SharedPreferencesBrewSceneStyleStore();
+
+  static const String studioStyleKey = 'brew_v3_studio_style';
+
+  @override
+  Future<bool?> loadUseStudioStyle() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(studioStyleKey);
+  }
+
+  @override
+  Future<void> saveUseStudioStyle(bool value) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(studioStyleKey, value);
+  }
+}

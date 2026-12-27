@@ -75,6 +75,7 @@ class BrewV3Screen extends StatefulWidget {
   const BrewV3Screen({
     super.key,
     this.backgroundStore,
+    this.sceneStyleStore,
     this.bleController,
     this.bleGateway,
     this.bleExportStore,
@@ -104,6 +105,9 @@ class BrewV3Screen extends StatefulWidget {
 
   /// Injectable persistence boundary; defaults to the on-device store.
   final BrewBackgroundStore? backgroundStore;
+
+  /// Optional persistence for the "สมจริง" / "ดั้งเดิม" brew scene toggle.
+  final BrewSceneStyleStore? sceneStyleStore;
 
   /// App-level BLE session controller (owned by `DropaApp`). When provided the
   /// screen uses it and never disposes it, so the connection survives leaving
@@ -171,6 +175,7 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
   static const double _kRealPouringFlowThreshold = 0.1;
 
   late final BrewBackgroundStore _store;
+  late final BrewSceneStyleStore _sceneStyleStore;
   late final BleConnectController _bleController;
   late final bool _ownsBleController;
   late final RealBrewEngine _realEngine;
@@ -220,6 +225,7 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
 
   bool _lightOn = true;
   BrewBackgroundSelection _background = BrewBackgroundSelection.studioBlack;
+  bool? _useStudioStyle;
 
   /// Drip recipe applied from the "โปรไฟล์ดริป" page together with its
   /// attribution disclaimer. Null means the default (no recipe) behaviour.
@@ -239,6 +245,8 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
   void initState() {
     super.initState();
     _store = widget.backgroundStore ?? DeviceBrewBackgroundStore();
+    _sceneStyleStore =
+        widget.sceneStyleStore ?? const SharedPreferencesBrewSceneStyleStore();
     final BleConnectController? injected = widget.bleController;
     if (injected != null) {
       _bleController = injected;
@@ -871,7 +879,20 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
       widget.onBackgroundChanged?.call(savedBackground);
     }
     _liveState.value = _currentState();
+    unawaited(_loadSceneStyle());
     unawaited(_loadGuidedSettings());
+  }
+
+  Future<void> _loadSceneStyle() async {
+    try {
+      final bool? saved = await _sceneStyleStore.loadUseStudioStyle();
+      if (!mounted || saved == null || _useStudioStyle != null) {
+        return;
+      }
+      setState(() => _useStudioStyle = saved);
+    } catch (_) {
+      // Best-effort persistence.
+    }
   }
 
   Future<void> _loadGuidedSettings() async {
@@ -1327,13 +1348,35 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
     );
   }
 
+  bool get _effectiveUseStudioStyle =>
+      _useStudioStyle ?? (_background == BrewBackgroundSelection.studioBlack);
+
+  void _toggleSceneStyle() {
+    final bool next = !_effectiveUseStudioStyle;
+    setState(() => _useStudioStyle = next);
+    unawaited(_persistSceneStyle(next));
+  }
+
+  Future<void> _persistSceneStyle(bool value) async {
+    try {
+      await _sceneStyleStore.saveUseStudioStyle(value);
+    } catch (_) {
+      // Best-effort persistence.
+    }
+  }
+
   void _applyBackground(BrewBackgroundSelection selection) {
     if (!mounted) {
       return;
     }
-    setState(() => _background = selection);
+    final bool nextStudio = selection == BrewBackgroundSelection.studioBlack;
+    setState(() {
+      _background = selection;
+      _useStudioStyle = nextStudio;
+    });
     widget.onBackgroundChanged?.call(selection);
     unawaited(_persistBackground(selection));
+    unawaited(_persistSceneStyle(nextStudio));
   }
 
   Future<void> _persistBackground(BrewBackgroundSelection selection) async {
@@ -1376,8 +1419,12 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
       if (!mounted || selection == null) {
         return;
       }
-      setState(() => _background = selection);
+      setState(() {
+        _background = selection;
+        _useStudioStyle = false;
+      });
       widget.onBackgroundChanged?.call(selection);
+      unawaited(_persistSceneStyle(false));
     } catch (_) {
       if (!mounted) {
         return;
@@ -1750,6 +1797,8 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
       recipeProgress: _recipeProgressNotifier.value,
       recipeProgressListenable: _recipeProgressNotifier,
       background: _background,
+      useStudioPhoto: _effectiveUseStudioStyle,
+      onToggleSceneStyle: _toggleSceneStyle,
       onLampTap: _toggleLamp,
       onConnect: _openModeSheet,
       onOpenBluetooth: _scaleMode == ScaleMode.bluetooth && !_demoMode

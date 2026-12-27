@@ -58,14 +58,15 @@ App Store/TestFlight/Enterprise) ดังนั้นบน iPhone DROPA จะ
 ไม่มีการแก้โค้ดเนทีฟ iOS สำหรับระบบอัปเดต (ใช้ `url_launcher` เปิดหน้า
 Release เท่านั้น)
 
-> **หมายเหตุ:** v1 เป็นรีลีสแรกที่มีระบบอัปเดตอยู่ในตัวแล้ว ดังนั้นผู้ใช้ v1
-> จะได้รับการแจ้งเตือนสำหรับ v2, v3, ... ผ่านในแอปโดยตรง
+> **หมายเหตุ:** ทั้ง v1 และ v2 มีระบบอัปเดตอยู่ในตัวแล้ว — ผู้ใช้ v1 (1.0.0 · build 1)
+> จะเห็น release `v2` (build 2) ผ่าน `/releases/latest` และอัปเดตเป็น v2 ได้จากในแอป;
+> ผู้ใช้ v2 จะได้รับการแจ้งเตือนสำหรับ v3, v4, ... ต่อไป
 
-## วิธีออกรีลีสใหม่ (เช่น v2)
+## วิธีออกรีลีสใหม่ (เช่น v3)
 
-1. แก้ `pubspec.yaml` ที่ root ของ repo:
+1. แก้ `pubspec.yaml` ที่ root ของ repo (v2 ปัจจุบันคือ `1.1.0+2`):
    ```yaml
-   version: 1.1.0+2
+   version: 1.2.0+3
    ```
    — **ต้องเพิ่มเลข build หลัง `+` ทุกครั้ง** ไม่อย่างนั้นแอปจะเข้าใจว่า
    ยังเป็นเวอร์ชันเดิม (`PackageInfo.buildNumber`) และไม่แจ้งอัปเดต
@@ -80,17 +81,17 @@ Release เท่านั้น)
    (ต้องมี `compileSdk = 37` ใน `android/app/build.gradle.kts` เพราะ
    `androidx.core:core-ktx:1.19.1` ที่ใช้กับ `FileProvider`)
 3. สร้าง GitHub Release:
-   - tag เป็นเลข build เช่น `v2` (หรือมี `v2` ในชื่อ release/ชื่อไฟล์)
-   - อัปโหลด APK เป็น asset ชื่อ `Dropa-v2.apk` (ห้ามเป็น draft; ต้อง
+   - tag เป็นเลข build เช่น `v3` (หรือมี `v3` ในชื่อ release/ชื่อไฟล์)
+   - อัปโหลด APK เป็น asset ชื่อ `Dropa-v3.apk` (ห้ามเป็น draft; ต้อง
      publish แล้ว และไม่ใช่ pre-release)
    - GitHub จะคำนวณ `digest` SHA-256 ของ asset ให้ แอปจะใช้ตรวจก่อนติดตั้ง
-4. คัดลอกไฟล์ไปเก็บไว้ที่ `D:\DROPA\Dropa-v2.apk`, คำนวณ SHA-256 และอัปเดต
+4. คัดลอกไฟล์ไปเก็บไว้ที่ `D:\DROPA\Dropa-v3.apk`, คำนวณ SHA-256 และอัปเดต
    `docs/releases.md` / `README.md` ตามเดิม
    ตัวอย่างคำสั่ง:
    ```bash
-   gh release create v2 Dropa-v2.apk \
-     --title "DROPA v2 — 1.1.0" \
-     --notes "..." --latest
+   gh release create v3 Dropa-v3.apk \
+     --title "DROPA v3 — 1.2.0" \
+     --notes-file release-notes.md --latest
    ```
    ตรวจว่าหน้า `/releases/latest` คืน release ที่ publish แล้ว (ไม่ใช่ draft หรือ
    pre-release) เพราะ API ที่แอปเรียกคือ `releases/latest`
@@ -102,10 +103,10 @@ Android จะติดตั้งทับแอปเดิมได้เฉ
 
 - ปัจจุบัน `android/app/build.gradle.kts` ใช้ `signingConfigs.debug`
   สำหรับ release build (ค่าเริ่มต้นของโปรเจกต์นี้)
-- `Dropa-v1.apk` ถูกเซ็นด้วย debug certificate `CN=Android Debug`,
+- `Dropa-v1.apk` และ `Dropa-v2.apk` ถูกเซ็นด้วย debug certificate `CN=Android Debug`,
   SHA-256 `674c0603db079234231c88a410b01a6d0919589ca5e0d7b9d50ee268d6ddd2a0`
   (debug keystore เดียวกับที่ใช้ build Crema บนเครื่องนี้)
-- ดังนั้น build จากเครื่องเดิมจะอัปเดตทับ v1 ได้ผ่านในแอป
+- ดังนั้น build จากเครื่องเดิมจะอัปเดตทับ v1/v2 ได้ผ่านในแอป
 - ถ้า build บนเครื่องอื่น/CI ที่ใช้ debug keystore คนละตัว ผู้ใช้จะเจอ
   "App not installed" และต้องถอนแอปเดิม (ข้อมูลในเครื่องจะหาย)
   → ควรย้ายไปใช้ release keystore ถาวรก่อนแจกจ่ายวงกว้าง และต้องทำการ

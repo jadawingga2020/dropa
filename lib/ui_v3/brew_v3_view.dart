@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../recipes/drip_recipe.dart';
+import 'brew_studio_painter.dart';
 import 'brew_v3_appearance.dart';
 import 'brew_v3_chart.dart';
 import 'brew_v3_gestures.dart';
@@ -136,6 +137,8 @@ class BrewV3Scene extends StatelessWidget {
     this.onToggleVoice,
     this.onBackgroundLongPress,
     this.showModeChip = true,
+    this.useStudioPhoto = false,
+    this.onToggleSceneStyle,
   });
 
   final BrewViewState state;
@@ -172,6 +175,14 @@ class BrewV3Scene extends StatelessWidget {
   final VoidCallback? onBackgroundLongPress;
   final bool showModeChip;
 
+  /// When true, renders the photorealistic Option C studio background photo
+  /// with Flutter-painted amber coffee, stream, ticks, and OLED scale display.
+  final bool useStudioPhoto;
+
+  /// Optional toggle between the photorealistic ("สมจริง") and classic vector
+  /// ("ดั้งเดิม") brew scene styles.
+  final VoidCallback? onToggleSceneStyle;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -187,6 +198,42 @@ class BrewV3Scene extends StatelessWidget {
         final Widget scene = Stack(
           fit: StackFit.expand,
           children: <Widget>[
+            if (useStudioPhoto && layers.device)
+              IgnorePointer(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    Image.asset(
+                      kBrewStudioOptionCAsset,
+                      key: const Key('brew-studio-photo'),
+                      fit: BoxFit.fill,
+                      gaplessPlayback: true,
+                      filterQuality: FilterQuality.high,
+                      errorBuilder:
+                          (BuildContext context, Object error, StackTrace? stack) {
+                            return const SizedBox.shrink();
+                          },
+                    ),
+                    // Subtle top/bottom/side vignette so the studio photo blends
+                    // seamlessly into the dark page chrome without hard seams.
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: <Color>[
+                            Color(0xE6050506),
+                            Color(0x00050506),
+                            Color(0x00050506),
+                            Color(0xEB050506),
+                          ],
+                          stops: <double>[0.0, 0.14, 0.90, 1.0],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             if (layers.light)
               RepaintBoundary(
                 child: CustomPaint(
@@ -194,6 +241,7 @@ class BrewV3Scene extends StatelessWidget {
                   painter: BackgroundLightPainter(
                     lightOn: state.lightOn,
                     isLight: appearance.isLight,
+                    studioPhoto: useStudioPhoto,
                   ),
                 ),
               ),
@@ -206,6 +254,7 @@ class BrewV3Scene extends StatelessWidget {
                     appearance: appearance,
                     liveState: liveState,
                     visuals: visuals,
+                    studioPhoto: useStudioPhoto,
                   ),
                 ),
               ),
@@ -218,6 +267,7 @@ class BrewV3Scene extends StatelessWidget {
                     phaseTurns: phaseTurns,
                     appearance: appearance,
                     mode: DevicePaintMode.staticBack,
+                    studioPhoto: useStudioPhoto,
                   ),
                 ),
               ),
@@ -231,6 +281,7 @@ class BrewV3Scene extends StatelessWidget {
                     liveState: liveState,
                     visuals: visuals,
                     mode: DevicePaintMode.moving,
+                    studioPhoto: useStudioPhoto,
                   ),
                 ),
               ),
@@ -242,6 +293,7 @@ class BrewV3Scene extends StatelessWidget {
                     phaseTurns: phaseTurns,
                     appearance: appearance,
                     mode: DevicePaintMode.staticFront,
+                    studioPhoto: useStudioPhoto,
                   ),
                 ),
               ),
@@ -251,7 +303,10 @@ class BrewV3Scene extends StatelessWidget {
                 child: RepaintBoundary(
                   child: CustomPaint(
                     key: const Key('brew-lamp-layer'),
-                    painter: LampPainter(lightOn: state.lightOn),
+                    painter: LampPainter(
+                      lightOn: state.lightOn,
+                      studioPhoto: useStudioPhoto,
+                    ),
                   ),
                 ),
               ),
@@ -313,7 +368,7 @@ class BrewV3Scene extends StatelessWidget {
                       : 'ปิดเสียงผู้ช่วยชงกาแฟ',
                   onTap: onToggleVoice!,
                   padding: const EdgeInsets.only(right: 10, top: 10),
-                  tapHeight: 48,
+                  tapHeight: 40,
                   alignment: Alignment.topRight,
                   background: voiceMuted
                       ? appearance.chipFill
@@ -324,6 +379,39 @@ class BrewV3Scene extends StatelessWidget {
                   textColor: voiceMuted
                       ? appearance.chipText
                       : appearance.pillText,
+                ),
+              ),
+            if (showModeChip && onToggleSceneStyle != null)
+              Positioned(
+                right: 0,
+                top: (onToggleVoice != null && !state.demoMode) ? 34 : 0,
+                child: _TopLeftPill(
+                  buttonKey: const Key('brew-scene-style-toggle'),
+                  labelKey: const Key('brew-scene-style-toggle-label'),
+                  iconKey: const Key('brew-scene-style-toggle-icon'),
+                  label: useStudioPhoto ? 'สมจริง' : 'ดั้งเดิม',
+                  leadingIcon: useStudioPhoto
+                      ? Icons.auto_awesome_rounded
+                      : Icons.draw_rounded,
+                  semanticsLabel: useStudioPhoto
+                      ? 'สลับเป็นหน้าชงแบบดั้งเดิม'
+                      : 'สลับเป็นหน้าชงแบบสมจริง',
+                  onTap: onToggleSceneStyle!,
+                  padding: EdgeInsets.only(
+                    right: 10,
+                    top: (onToggleVoice != null && !state.demoMode) ? 6 : 10,
+                  ),
+                  tapHeight: 38,
+                  alignment: Alignment.topRight,
+                  background: useStudioPhoto
+                      ? appearance.pillFill
+                      : appearance.chipFill,
+                  borderColor: useStudioPhoto
+                      ? appearance.accent.withValues(alpha: 0.6)
+                      : appearance.chipBorder,
+                  textColor: useStudioPhoto
+                      ? appearance.pillText
+                      : appearance.chipText,
                 ),
               ),
           ],
@@ -430,6 +518,7 @@ class _TopLeftPill extends StatelessWidget {
   const _TopLeftPill({
     required this.buttonKey,
     required this.labelKey,
+    this.iconKey,
     required this.label,
     required this.semanticsLabel,
     required this.onTap,
@@ -447,6 +536,7 @@ class _TopLeftPill extends StatelessWidget {
 
   final Key buttonKey;
   final Key labelKey;
+  final Key? iconKey;
   final String label;
   final String semanticsLabel;
   final VoidCallback onTap;
@@ -504,7 +594,7 @@ class _TopLeftPill extends StatelessWidget {
                     if (leadingIcon != null) ...<Widget>[
                       Icon(
                         leadingIcon,
-                        key: const Key('brew-voice-toggle-icon'),
+                        key: iconKey ?? const Key('brew-voice-toggle-icon'),
                         size: 13,
                         color: textColor,
                       ),
@@ -703,6 +793,8 @@ class BrewV3View extends StatelessWidget {
     this.onClearRecipe,
     this.onBackgroundLongPress,
     this.showModeChip = true,
+    this.useStudioPhoto,
+    this.onToggleSceneStyle,
   });
 
   final BrewViewState state;
@@ -761,12 +853,24 @@ class BrewV3View extends StatelessWidget {
   final VoidCallback? onBackgroundLongPress;
   final bool showModeChip;
 
+  /// Explicit override for realistic Option C studio style; when null it
+  /// defaults to true only on [BrewBackgroundSelection.studioBlack].
+  final bool? useStudioPhoto;
+
+  /// Callback for the compact "สมจริง" / "ดั้งเดิม" switch inside the scene.
+  final VoidCallback? onToggleSceneStyle;
+
   @override
   Widget build(BuildContext context) {
-    final BrewV3Appearance appearance = BrewV3Appearance.of(background);
+    final bool effectiveStudioPhoto =
+        useStudioPhoto ?? (background == BrewBackgroundSelection.studioBlack);
+    final BrewBackgroundSelection effectiveBackground = effectiveStudioPhoto
+        ? const BrewBackgroundSelection.custom(BrewV3Colors.bg)
+        : background;
+    final BrewV3Appearance appearance = BrewV3Appearance.of(effectiveBackground);
     final DripBrewProgress? recipeProgress = this.recipeProgress;
     return Scaffold(
-      backgroundColor: background.baseColor,
+      backgroundColor: effectiveBackground.baseColor,
       body: RawGestureDetector(
         key: const Key('brew-background-gesture'),
         behavior: HitTestBehavior.opaque,
@@ -784,7 +888,9 @@ class BrewV3View extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            Positioned.fill(child: BrewV3Background(selection: background)),
+            Positioned.fill(
+              child: BrewV3Background(selection: effectiveBackground),
+            ),
             SafeArea(
               child: LayoutBuilder(
                 builder: (BuildContext context, BoxConstraints constraints) {
@@ -813,6 +919,8 @@ class BrewV3View extends StatelessWidget {
                             voiceMuted: voiceMuted,
                             onToggleVoice: onToggleVoice,
                             showModeChip: showModeChip,
+                            useStudioPhoto: effectiveStudioPhoto,
+                            onToggleSceneStyle: onToggleSceneStyle,
                           ),
                         ),
                         if (liveState != null)
@@ -953,7 +1061,7 @@ class _SubtitleBleHotspot extends StatelessWidget {
     }
     return Positioned(
       left: 60.0 * scale,
-      top: 98.0 * scale,
+      top: 78.0 * scale,
       width: 240.0 * scale,
       height: math.max(44.0, 38.0 * scale),
       child: Semantics(

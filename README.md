@@ -1,12 +1,12 @@
 # DROPA ☕ — Smart Drip Coffee Companion
 
-**ผู้ช่วยชงกาแฟดริปที่ทำงานร่วมกับตาชั่ง Bluetooth แบบเรียลไทม์ — หน้าจอเดียว ครบทั้งตาชั่ง บลูทูธ และโหมดตวงประมาณ**
+**ผู้ช่วยชงกาแฟดริปที่ทำงานร่วมกับตาชั่ง Bluetooth แบบเรียลไทม์ — หน้าจอเดียว ครบทั้งตาชั่ง บลูทูธ โหมดตวงประมาณ และหน้าชงสตูดิโอสมจริงที่สลับกับแบบดั้งเดิมได้**
 
-![Version](https://img.shields.io/badge/version-1.0.0%20v1-E8603A)
+![Version](https://img.shields.io/badge/version-1.1.0%20v2-E8603A)
 ![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS-1F1B18)
 ![Flutter](https://img.shields.io/badge/Flutter-3.50.3-02569B?logo=flutter&logoColor=white)
 
-DROPA คือแอปช่วยชงกาแฟดริปสำหรับคนที่อยากชงให้ได้รสชาติที่ทำซ้ำได้ ไม่ว่าจะมีตาชั่ง Bluetooth มีตาชั่งธรรมดา หรือมีแค่ช้อนกับเหยือกตวง แอปจะพาไปครบทุกขั้นตั้งแต่เลือกสูตรดริปของนักชงระดับโลก ตั้งเป้าน้ำหนักแต่ละขั้น รินตามจังหวะ จนถึงบันทึกผลชงไว้ดูย้อนหลัง
+DROPA คือแอปช่วยชงกาแฟดริปสำหรับคนที่อยากชงให้ได้รสชาติที่ทำซ้ำได้ ไม่ว่าจะมีตาชั่ง Bluetooth มีตาชั่งธรรมดา หรือมีแค่ช้อนกับเหยือกตวง แอปจะพาไปครบทุกขั้นตั้งแต่เลือกสูตรดริปของนักชงระดับโลก ตั้งเป้าน้ำหนักแต่ละขั้น รินตามจังหวะ จนถึงบันทึกผลชงไว้ดูย้อนหลัง — พร้อมหน้าชงสตูดิโอถ่ายสมจริงที่เห็นน้ำกาแฟ สายริน และจอตาชั่งมีชีวิต
 
 ---
 
@@ -14,14 +14,14 @@ DROPA คือแอปช่วยชงกาแฟดริปสำหร�
 
 | แพลตฟอร์ม | ไฟล์ | เวอร์ชัน | หมายเหตุ |
 | --- | --- | --- | --- |
-| **Android 7.0+** | [**Dropa-v1.apk**](https://github.com/jadawingga2020/dropa/releases/latest) | 1.0.0 (v1) | 54,516,687 bytes (~52.0 MB) ติดตั้งได้ทันที |
-| **iOS 15.0+** | build เอง (IPA unsigned) | 1.0.0 (v1) | ดู [docs/ios-build.md](docs/ios-build.md) |
+| **Android 7.0+** | [**Dropa-v2.apk**](https://github.com/jadawingga2020/dropa/releases/latest) | 1.1.0 (v2) | 54,775,173 bytes (~52.2 MB) ติดตั้งได้ทันที |
+| **iOS 15.0+** | build เอง (IPA unsigned) | 1.1.0 (v2) | ดู [docs/ios-build.md](docs/ios-build.md) |
 
-> ดาวน์โหลดเวอร์ชันล่าสุดได้ที่หน้า **[Releases](https://github.com/jadawingga2020/dropa/releases/latest)**
+> ดาวน์โหลดเวอร์ชันล่าสุดได้ที่หน้า **[Releases](https://github.com/jadawingga2020/dropa/releases/latest)** — เวอร์ชันก่อนหน้า `Dropa-v1.apk` (1.0.0) ยังคงอยู่ในแท็ก `v1`
 
 ### ติดตั้งบน Android
 
-1. ดาวน์โหลดไฟล์ `Dropa-v1.apk` จากหน้า Releases
+1. ดาวน์โหลดไฟล์ `Dropa-v2.apk` จากหน้า Releases (หรืออัปเดตจากในแอปถ้าใช้ v1 อยู่)
 2. เปิดไฟล์ที่ดาวน์โหลด แล้วกด **Install**
 3. ถ้าเครื่องถาม ให้อนุญาต **Install unknown apps** ของแอปที่ใช้เปิดไฟล์ (เช่น Chrome หรือ Files)
 4. เปิดแอป DROPA แล้วอนุญาตสิทธิ์ **Bluetooth** (Nearby devices) เมื่อจะใช้โหมดตาชั่งบลูทูธ
@@ -44,11 +44,11 @@ DROPA ทำงานบน iOS ได้ แต่ repo นี้ไม่ไ�
 
 ## ภาพหน้าจอ
 
-| หน้าชง (ธีมสตูดิโอดำ) | โปรไฟล์ดริป + แผงแนะนำสูตร | เลือกพื้นหลัง 10 ธีม | หน้าเชื่อมต่อตาชั่ง Bluetooth |
+| หน้าชงโหมดสมจริง (ธีมสตูดิโอดำ) | โปรไฟล์ดริป + แผงแนะนำสูตร | เลือกพื้นหลัง 10 ธีม | หน้าเชื่อมต่อตาชั่ง Bluetooth |
 | --- | --- | --- | --- |
-| <img src="docs/ui_v3/progress/theme_01_studio_black.png" width="210" alt="DROPA Brew screen — Studio Black theme"> | <img src="docs/ui_v3/progress/recipe_05_ready_kasuya.png" width="210" alt="DROPA active drip recipe plan"> | <img src="docs/ui_v3/progress/extra_theme_sheet.png" width="210" alt="DROPA background theme sheet"> | <img src="docs/ui_v3/progress/connect_04_connected.png" width="210" alt="DROPA Bluetooth connect page connected state"> |
+| <img src="docs/ui_v3/progress/theme_01_studio_black.png" width="210" alt="DROPA photorealistic studio brew screen"> | <img src="docs/ui_v3/progress/recipe_05_ready_kasuya.png" width="210" alt="DROPA active drip recipe plan in studio scene"> | <img src="docs/ui_v3/progress/extra_theme_sheet.png" width="210" alt="DROPA background theme sheet"> | <img src="docs/ui_v3/progress/connect_04_connected.png" width="210" alt="DROPA Bluetooth connect page connected state"> |
 
-ภาพหน้าจอทั้งหมด (ธีมทั้ง 10, สูตรทั้ง 6, หน้าเชื่อมต่อ 13 สถานะ, ธีมสว่าง/สีเอง ฯลฯ) อยู่ใน `docs/ui_v3/progress/` — สร้างจาก Flutter widget render harness แบบ headless (ไม่ใช่ภาพถ่ายจากมือถือจริง)
+ภาพหน้าจอทั้งหมด (ธีมทั้ง 10, สูตรทั้ง 6, หน้าเชื่อมต่อ 13 สถานะ, ธีมสว่าง/สีเอง ฯลฯ) อยู่ใน `docs/ui_v3/progress/` — สร้างจาก Flutter widget render harness แบบ headless (ไม่ใช่ภาพถ่ายจากมือถือจริง) และภาพของธีมสตูดิโอดำ/สูตรที่ใช้ธีมนี้แสดงหน้าชงโหมดสมจริงของ v2
 
 ---
 
@@ -57,7 +57,8 @@ DROPA ทำงานบน iOS ได้ แต่ repo นี้ไม่ไ�
 | ฟีเจอร์ | รายละเอียด |
 | --- | --- |
 | **เลือกโหมดตาชั่ง 3 แบบ** | เปิดแอปครั้งแรกเลือก **ตาชั่งบลูทูธ** (แอพอ่านน้ำหนักเอง) / **ตาชั่งธรรมดา** (ดูตาชั่งแล้วรินตามแอป) / **ไม่มีตาชั่ง (ตวงประมาณ)** — จำตัวเลือกไว้ เปลี่ยนได้จากป้ายโหมดมุมซ้ายบนของหน้าหลัก |
-| **หน้าหลักหน้าเดียว (One-screen Brew)** | ทั้ง 3 โหมดใช้หน้าชงเดียว: เกจระดับน้ำ + ตัวเลขใหญ่ + แผงสูตร + กราฟ + ปุ่ม Start/Stop, Reset, โปรไฟล์ดริป และปุ่มเปิด-ปิดเสียงผู้ช่วย |
+| **หน้าหลักหน้าเดียว (One-screen Brew)** | ทั้ง 3 โหมดใช้หน้าชงเดียว: หน้าชงสตูดิโอ (หรือแบบดั้งเดิม) + เกจระดับน้ำ + ตัวเลขใหญ่ + แผงสูตร + กราฟ + ปุ่ม Start/Stop, Reset, โปรไฟล์ดริป และปุ่มเปิด-ปิดเสียงผู้ช่วย |
+| **หน้าชงสตูดิโอสมจริง (Option C)** 🆕 | ค่าเริ่มต้นของธีม **สตูดิโอดำ** ใช้ภาพพื้นหลังสตูดิโอถ่ายสมจริง `assets/images/brew_studio_option_c.jpg` (864×1080) แล้ว Flutter วาดทับเฉพาะส่วนที่มีชีวิตตามค่าจริง: น้ำกาแฟสีอำพันหลังแก้วเซิร์ฟเวอร์, สาย/หยดกาแฟตามอัตราการไหล, ขีดตวง 100/200/300 g, เส้นเป้าเขียว และจอ OLED ตาชั่งแสดงเวลาชง + น้ำหนัก; ปุ่ม **สมจริง / ดั้งเดิม** มุมขวาบนสลับไปหน้าชงเวกเตอร์คลาสสิกได้และจำค่าไว้ (`brew_v3_studio_style`); แตะโคมไฟเพื่อหรี่ภาพ; เลือกพื้นหลังธีมอื่น/รูปจากคลัง/สีเองจะกลับเป็นแบบดั้งเดิมอัตโนมัติ |
 | **ตาชั่ง Bluetooth (BLE)** | ค้นหาและเชื่อมต่อผ่านหน้าเรดาร์พร้อมการ์ดอุปกรณ์, จำอุปกรณ์และต่อใหม่อัตโนมัติ (1 / 2 / 4 / 8 วินาที), หน้าหลักแสดงสถานะการเชื่อมต่อจริง; อ่านอย่างเดียวเท่านั้น — สมัครรับเฉพาะ service `FFB0` / characteristic `FFB2` และบล็อก service อัปเดตเฟิร์มแวร์ `F000FFC0` ไม่มีการอ่าน characteristic อื่นอัตโนมัติ และไม่มีคำสั่งเขียนหรือ Tare ไปที่ตาชั่ง |
 | **ตัวจับเวลาชงจริง (Real Scale Mode)** | กด Start → นับถอยหลัง 3 วินาที → ตรวจน้ำหนักใกล้ 0 (±0.5 g) ถ้าไม่ใกล้จะบอก "กด Tare ที่ตาชั่ง" → ตรวจจับการรินต่อเนื่อง (≥ +1 g) แล้วเริ่มจับเวลาและพาเดินทีละขั้นตามเวลา → จบอัตโนมัติเมื่อครบเวลาและน้ำหนักนิ่ง พร้อมสรุปผลและบันทึกประวัติ; ถ้าตาชั่งหลุดกลางทาง เวลายังเดินต่อตามเวลาจริงพร้อมแจ้งเตือน และไม่สร้างน้ำหนักจำลอง |
 | **โหมดตาชั่งธรรมดา** | Start ได้ทันทีเมื่อเลือกสูตร → นับถอยหลัง 3 วินาที → จับเวลาเองโดยไม่ต้องรอน้ำหนัก; ตัวเลขใหญ่คือ **เป้าน้ำหนักสะสม** ที่ต้องรินให้ถึง (ติดป้าย "เป้า" ชัดเจน) พร้อมคำแนะนำความเร็วรินและขั้นถัดไป |
@@ -70,7 +71,7 @@ DROPA ทำงานบน iOS ได้ แต่ repo นี้ไม่ไ�
 | **แผงแนะนำสูตรระหว่างชง** | แสดงสูตรที่ใช้อยู่ ขั้นปัจจุบัน x/y เป้าสะสม ขั้นถัดไปในอีกกี่วินาที เวลารวม อุณหภูมิ พร้อมที่มาและข้อความ disclaimer ของสูตร |
 | **เสียงผู้ช่วยชงกาแฟ (TTS ไทย)** | `flutter_tts` ภาษา `th-TH` แจ้งนับถอยหลัง / "กด Tare ที่ตาชั่ง" / "เริ่มรินได้" / "รินถึง X กรัม" / "อีก 10 กรัม" / "พอแล้ว" / "ช้าลงหน่อย-เร่งขึ้นหน่อย" (เทียบโฟลว์กับขั้น อย่างน้อยทุก 5 วินาที) / "เตรียมรินรอบต่อไป" / "ชงเสร็จแล้ว" / "ตาชั่งหลุดการเชื่อมต่อ" — ปุ่มเปิด-ปิดเสียงอยู่มุมขวาบน เปิด-ปิดแล้วจำค่าได้ |
 | **Demo Mode** | ป้าย `DEMO` ชัดเจน ใช้ `DemoBrewController` เดิมสร้างน้ำหนักจำลองสำหรับทดลองแอปโดยไม่ต้องมีตาชั่งจริง (ไม่ปนกับข้อมูลตาชั่งจริง) |
-| **พื้นหลัง 10 ธีม + รูปจากคลัง + สีเอง** | กดค้างที่พื้นหลัง 600 ms (ขยับเกิน 12 px = ยกเลิก) เปิดชีต **เลือกพื้นหลัง**: สตูดิโอดำ (ค่าเริ่มต้น), ดำดุดัน, Aurora, Matcha, Y2K Grid, ลาเต้, คั่วเข้ม, มหาสมุทร, ซันเซ็ต, ซากุระ; รองรับรูปจากคลัง (cover + ดำ 55%) และสีเอง (สลับตัวหนังสือเข้ม/สว่างอัตโนมัติ); ธีมสว่างใช้สีตัวหนังสือ `#2A1D14`; โคมไฟเหนือดริปเปอร์แตะเปิด-ปิดได้ทุกธีม และจำค่าที่เลือกไว้ |
+| **พื้นหลัง 10 ธีม + รูปจากคลัง + สีเอง** | กดค้างที่พื้นหลัง 600 ms (ขยับเกิน 12 px = ยกเลิก) เปิดชีต **เลือกพื้นหลัง**: สตูดิโอดำ (ค่าเริ่มต้น — ใช้หน้าชงสตูดิโอสมจริง), ดำดุดัน, Aurora, Matcha, Y2K Grid, ลาเต้, คั่วเข้ม, มหาสมุทร, ซันเซ็ต, ซากุระ (9 ธีมหลังเป็นแบบเวกเตอร์ดั้งเดิม); รองรับรูปจากคลัง (cover + ดำ 55%) และสีเอง (สลับตัวหนังสือเข้ม/สว่างอัตโนมัติ); ธีมสว่างใช้สีตัวหนังสือ `#2A1D14`; โคมไฟ/แสงสตูดิโอแตะเปิด-ปิดได้ทุกธีม และจำค่าที่เลือกไว้ |
 | **สมุดบันทึกในเครื่อง** | เปิดจากป้ายโหมดมุมซ้ายบน: ดูรายการ ดูรายละเอียด ลบ และ **ชงซ้ำ** (ดึงสูตร/dose/โหมด/ค่าประมาณกลับไปตั้งต้นให้); การชงจบในโหมดธรรมดา/ไม่มีตาชั่งเปิดชีตให้คะแนนรส + โน้ตแล้วบันทึก; การชงจริงที่มีตาชั่งบันทึกประวัติและกราฟพร้อมสรุปผล |
 | **ค่าเริ่มต้นสำหรับโหมดไม่มีตาชั่ง** | ตั้งค่าประมาณ กรัมต่อช้อน และ มล. ต่อขีด ได้จากชีตป้ายโหมดมุมซ้ายบน |
 | **อัปเดตในแอป (In-app Updates)** | ตรวจเวอร์ชันใหม่จาก GitHub Releases อัตโนมัติแบบเงียบตอนเปิดแอป (แคช 1 ชั่วโมง) + ตรวจเองได้จาก **ป้ายโหมด → อัปเดตแอป**; Android ดาวน์โหลด APK พร้อมตรวจ SHA-256 แล้วส่งต่อตัวติดตั้งของระบบ, iOS เปิดหน้า Release — ดู [docs/updates.md](docs/updates.md) |
@@ -100,7 +101,7 @@ DROPA ทำงานบน iOS ได้ แต่ repo นี้ไม่ไ�
 3. **โหมดตาชั่งบลูทูธ** — แตะป้ายเชื่อมต่อมุมซ้ายบน → เลือกตาชั่ง → กลับมาหน้าหลัก → กด **Start** → นับถอยหลัง 3 วินาที → ถ้าน้ำหนักไม่ใกล้ 0 ให้กด Tare ที่ตาชั่ง → เริ่มรินเพื่อให้ตัวจับเวลาเริ่มทำงาน → ทำตามเป้าแต่ละขั้น → ระบบจบและสรุปผลให้อัตโนมัติ
 4. **โหมดตาชั่งธรรมดา / ไม่มีตาชั่ง** — กด **Start** → นับถอยหลัง 3 วินาที → รินตาม **เป้า** ในแต่ละขั้น (ตัวเลขใหญ่คือเป้า ไม่ใช่น้ำหนักจริง) → กด **Stop** ถ้าต้องการพัก/ชงต่อ/ยกเลิก → เมื่อครบเวลาจะมีชีตให้คะแนนรสและบันทึก
 5. **ดูย้อนหลัง** — เปิด **สมุดบันทึก** จากป้ายโหมดมุมซ้ายบน เพื่อดูรายการ ลบ หรือกด **ชงซ้ำ**
-6. **เปลี่ยนธีมพื้นหลัง** — กดค้างที่พื้นหลัง 600 ms แล้วเลือกจาก 10 ธีม รูปจากคลัง หรือสีเอง
+6. **เปลี่ยนธีมพื้นหลัง / สไตล์หน้าชง** — กดค้างที่พื้นหลัง 600 ms แล้วเลือกจาก 10 ธีม รูปจากคลัง หรือสีเอง; แตะปุ่ม **สมจริง / ดั้งเดิม** มุมขวาบนเพื่อสลับหน้าชงสตูดิโอถ่ายรูปกับแบบเวกเตอร์คลาสสิก (เฉพาะพื้นหลังสตูดิโอ)
 7. **อัปเดตแอป** — ป้ายโหมดมุมซ้ายบน → **อัปเดตแอป** (หรือรอการแจ้งเตือนอัตโนมัติเมื่อมีเวอร์ชันใหม่)
 
 ---
@@ -119,6 +120,7 @@ DROPA ทำงานบน iOS ได้ แต่ repo นี้ไม่ไ�
 > - ยังไม่ได้ build หรือทดสอบบนอุปกรณ์ iOS จริงในรอบนี้ (ต้องใช้ macOS/Xcode หรือ Codemagic)
 > - ค่าในโหมดไม่มีตาชั่งเป็น **ค่าประมาณ** จากการตั้งค่าช้อน/ขีดของผู้ใช้ ไม่ใช่การวัด
 > - APK ที่เผยแพร่ถูกเซ็นด้วย debug keystore ของเครื่อง build (ดู [docs/updates.md](docs/updates.md))
+> - หน้าชงสตูดิโอสมจริงใช้ภาพถ่ายสตูดิโอที่ bundle ไว้ในแอป (`brew_studio_option_c.jpg`, 110,456 bytes) แล้ววาดเลเยอร์น้ำกาแฟ/สายริน/จอ OLED ทับด้วย Flutter ตามค่าจริง — ไม่ใช่ภาพถ่ายสด และยังไม่ได้ทดสอบบนอุปกรณ์จริง
 
 ---
 
@@ -146,16 +148,17 @@ DROPA/
 │  ├─ models/                   # Brew status model
 │  └─ ui_v3/                    # หน้าชง (Brew), โปรไฟล์ดริป, หน้าเชื่อมต่อ, ธีมพื้นหลัง, สมุดบันทึก
 ├─ assets/
+│  ├─ images/brew_studio_option_c.jpg  # ภาพพื้นหลังสตูดิโอสมจริง (Option C, 864×1080)
 │  ├─ recipes/dropa_recipes.json
 │  ├─ icon/                     # ไอคอนแอป
 │  └─ reference/                # ภาพอ้างอิงเดิม (สำหรับประวัติ ไม่ได้ bundle เข้าแอป)
-├─ test/                        # 192 tests (BLE, real brew engine, recipes, UI v3, themes, updates)
+├─ test/                        # 193 tests (BLE, real brew engine, recipes, UI v3, studio scene, themes, updates)
 ├─ android/                     # Android project (MainActivity.kt + FileProvider)
 ├─ ios/                         # iOS project (Swift Package Manager, bundle com.dropa.dropa)
 ├─ docs/                        # เอกสารออกแบบ, BLE protocol, updates, releases, ios-build
 ├─ codemagic.yaml               # CI workflow: ios-unsigned / ios-release
 ├─ PROJECT_AUDIT.md             # บันทึกการตัดสินใจและประวัติการพัฒนา
-├─ pubspec.yaml                 # version: 1.0.0+1
+├─ pubspec.yaml                 # version: 1.1.0+2
 └─ README.md
 ```
 
@@ -174,7 +177,7 @@ flutter build apk --release
 
 - **Android:** ต้องมี JDK 17+ และ Android SDK (compileSdk 37) — ไฟล์ APK จะอยู่ที่ `build/app/outputs/flutter-apk/app-release.apk`
 - **iOS:** ต้องใช้ macOS + Xcode หรือ build ผ่าน Codemagic workflow `ios-unsigned` (ดู [docs/ios-build.md](docs/ios-build.md))
-- **เวอร์ชัน:** แก้ที่ `pubspec.yaml` (`version: 1.0.0+1`) — ต้องเพิ่มเลข build หลัง `+` ทุกครั้งที่ออกรีลีสใหม่
+- **เวอร์ชัน:** แก้ที่ `pubspec.yaml` (ปัจจุบัน `version: 1.1.0+2`) — ต้องเพิ่มเลข build หลัง `+` ทุกครั้งที่ออกรีลีสใหม่
 - **อัปเดตผ่านอินเทอร์เน็ต:** ขั้นตอนออกรีลีสและข้อควรระวังเรื่องลายเซ็นอยู่ใน [docs/updates.md](docs/updates.md)
 
 ---
@@ -191,17 +194,20 @@ DROPA ตรวจเวอร์ชันใหม่จาก GitHub Releases 
 
 | Build | Version | สรุป |
 | --- | --- | --- |
+| **v2** | **1.1.0** | **หน้าชงสตูดิโอสมจริง (Option C)** — ธีมสตูดิโอดำใช้ภาพพื้นหลังสตูดิโอถ่ายสมจริง `assets/images/brew_studio_option_c.jpg` แล้ววาดน้ำกาแฟ/สายริน/ขีดตวง/เส้นเป้า/จอ OLED ตามค่าจริงทับ; ปุ่ม **สมจริง / ดั้งเดิม** สลับหน้าชงเวกเตอร์คลาสสิกและจำค่าไว้; แตะโคมไฟเพื่อหรี่ภาพ; ธีมอื่นยังเป็นแบบดั้งเดิม; อัปเดตภาพหน้าจอและเอกสาร; ระบบอัปเดตในแอปตรวจพบ v2 (build 2) จาก v1 ได้ทันที |
 | v1 | 1.0.0 | **รีลีสแรกบน GitHub** — รวมฟีเจอร์ครบ: เลือกโหมดตาชั่ง 3 แบบ (บลูทูธ / ธรรมดา / ไม่มีตาชั่ง), หน้าชงหน้าเดียว, RealBrewEngine จับเวลาชงจริงพร้อมตรวจ Tare และจบอัตโนมัติ, ตาชั่ง Bluetooth แบบอ่านอย่างเดียว (`FFB0/FFB2` เท่านั้น, บล็อก `F000FFC0`, ต่อใหม่อัตโนมัติ), โปรไฟล์ดริป 6 สูตรจาก WBrC + โปรไฟล์ของฉัน, กราฟน้ำหนัก/โฟลว์ & แผนการริน, เสียงผู้ช่วยภาษาไทย, ธีมพื้นหลัง 10 ธีม + รูปจากคลัง + สีเอง, สมุดบันทึกในเครื่อง และ **ระบบอัปเดตในแอป** |
 
 ดูรายละเอียดทั้งหมดได้ที่ [docs/releases.md](docs/releases.md)
 
-### SHA-256 ของ APK v1
+### SHA-256 ของ APK v2
 
 ```text
-1E7B225A1E6469396FA97E36FFB37C6513CF37CFD6C3FF9EC7B4AD571E3E9580
+5C4C7DDFF1EE92DAA97878D6CFA37699B30E24904A0A170E42914F4D9949DB04
 ```
 
-(`Dropa-v1.apk` · 54,516,687 bytes · debug signing certificate SHA-256 `674c0603db079234231c88a410b01a6d0919589ca5e0d7b9d50ee268d6ddd2a0`)
+(`Dropa-v2.apk` · 54,775,173 bytes · debug signing certificate SHA-256 `674c0603db079234231c88a410b01a6d0919589ca5e0d7b9d50ee268d6ddd2a0`)
+
+APK v1 เดิม (`Dropa-v1.apk` · 54,516,687 bytes · SHA-256 `1E7B225A1E6469396FA97E36FFB37C6513CF37CFD6C3FF9EC7B4AD571E3E9580`) ยังคงอยู่ในแท็ก `v1` และไม่ถูกเขียนทับ
 
 ---
 
@@ -222,7 +228,7 @@ DROPA ตรวจเวอร์ชันใหม่จาก GitHub Releases 
 
 ## English summary
 
-DROPA is a single-screen Flutter drip-coffee companion for Android and iOS. On first launch it lets you pick one of three scale modes — Bluetooth scale, plain scale (app keeps time and targets while you read your own scale), or no scale (approximate spoon/pitcher-mark mode) — and every mode shares one Brew screen with a large target/weight readout, water-level gauge, recipe plan panel, graph and Start/Stop/Reset controls. It bundles six World Brewers Cup drip recipes (Jaafar 2026, Peng 2025, Wölfl 2024, Medina 2023, Winton 2021, Kasuya 2016) with sources, timing-estimated badges and automatic dose scaling (8–40 g), plus a custom profile editor. With a BLE scale it reads only `FFB0/FFB2` notifications (firmware-update service `F000FFC0` is hard-blocked, no automatic reads, no write or tare commands), auto-reconnects, logs disconnect reasons, runs a real brew state machine (3-second countdown, manual Tare check, pour detection, timed steps, auto completion, disconnect-safe timer) and records weight/flow history. Extras include a Thai device-TTS voice coach with a mute toggle, ten background themes plus gallery photo/custom colour, an on-device brew logbook, a labelled Demo Mode, a wake lock so the screen stays on, and an in-app updater that checks GitHub Releases (silent hourly-cached startup check + manual entry in the mode sheet), downloads and SHA-256-verifies the APK then hands it to the Android installer via a MethodChannel + FileProvider, while iOS opens the release page.
+DROPA is a single-screen Flutter drip-coffee companion for Android and iOS. On first launch it lets you pick one of three scale modes — Bluetooth scale, plain scale (app keeps time and targets while you read your own scale), or no scale (approximate spoon/pitcher-mark mode) — and every mode shares one Brew screen with a large target/weight readout, water-level gauge, recipe plan panel, graph and Start/Stop/Reset controls. Version 1.1.0 (v2) adds a photorealistic Option C studio scene for the default Studio Black background: a bundled studio photograph is layered with Flutter-painted amber coffee, flow-driven stream/droplets, 100/200/300 g markings, target line and a live time + weight OLED scale display, with a persisted "สมจริง / ดั้งเดิม" toggle to switch back to the classic vector scene (other backgrounds stay classic; the lamp still dims the photo). It bundles six World Brewers Cup drip recipes (Jaafar 2026, Peng 2025, Wölfl 2024, Medina 2023, Winton 2021, Kasuya 2016) with sources, timing-estimated badges and automatic dose scaling (8–40 g), plus a custom profile editor. With a BLE scale it reads only `FFB0/FFB2` notifications (firmware-update service `F000FFC0` is hard-blocked, no automatic reads, no write or tare commands), auto-reconnects, logs disconnect reasons, runs a real brew state machine (3-second countdown, manual Tare check, pour detection, timed steps, auto completion, disconnect-safe timer) and records weight/flow history. Extras include a Thai device-TTS voice coach with a mute toggle, ten background themes plus gallery photo/custom colour, an on-device brew logbook, a labelled Demo Mode, a wake lock so the screen stays on, and an in-app updater that checks GitHub Releases (silent hourly-cached startup check + manual entry in the mode sheet), downloads and SHA-256-verifies the APK then hands it to the Android installer via a MethodChannel + FileProvider, while iOS opens the release page.
 
 ---
 

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import 'brew_studio_painter.dart';
 import 'brew_v3_appearance.dart';
 import 'brew_v3_state.dart';
 import 'brew_v3_tokens.dart';
@@ -52,10 +53,15 @@ void _paintSvgText(
 /// deeper golden tint so switching the lamp on/off stays visible on bright
 /// backgrounds too.
 class BackgroundLightPainter extends CustomPainter {
-  const BackgroundLightPainter({required this.lightOn, this.isLight = false});
+  const BackgroundLightPainter({
+    required this.lightOn,
+    this.isLight = false,
+    this.studioPhoto = false,
+  });
 
   final bool lightOn;
   final bool isLight;
+  final bool studioPhoto;
 
   Color _lightColor([double alpha = 1.0]) {
     final Color base = isLight
@@ -66,6 +72,32 @@ class BackgroundLightPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (studioPhoto) {
+      // Option C photo already carries studio backlight and overhead glow.
+      // When lamp is turned off, gently dim the photo so the toggle stays alive.
+      if (!lightOn) {
+        canvas.drawRect(
+          Offset.zero & size,
+          Paint()..color = const Color(0x94050506),
+        );
+        return;
+      }
+      // Subtle top radial kiss matching the studio overhead light.
+      canvas.save();
+      canvas.scale(size.width / 360.0, size.height / 450.0);
+      canvas.drawRect(
+        const Rect.fromLTWH(0, 0, 360, 450),
+        Paint()
+          ..blendMode = BlendMode.screen
+          ..shader = const RadialGradient(
+            center: Alignment(0.0, -0.05),
+            radius: 0.72,
+            colors: <Color>[Color(0x18FFA84D), Color(0x00FFA84D)],
+          ).createShader(const Rect.fromLTWH(0, 0, 360, 450)),
+      );
+      canvas.restore();
+      return;
+    }
     if (!lightOn) {
       return;
     }
@@ -124,7 +156,9 @@ class BackgroundLightPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant BackgroundLightPainter oldDelegate) =>
-      oldDelegate.lightOn != lightOn || oldDelegate.isLight != isLight;
+      oldDelegate.lightOn != lightOn ||
+      oldDelegate.isLight != isLight ||
+      oldDelegate.studioPhoto != studioPhoto;
 }
 
 // ---------------------------------------------------------------------------
@@ -134,12 +168,17 @@ class BackgroundLightPainter extends CustomPainter {
 /// Paints the `#lamp` group: tube `M177 0H183V8H177Z`, shade
 /// `M164 8H196L201 22H159Z` in `#4A4A50`, and the bulb ellipse at (180,23).
 class LampPainter extends CustomPainter {
-  const LampPainter({required this.lightOn});
+  const LampPainter({required this.lightOn, this.studioPhoto = false});
 
   final bool lightOn;
+  final bool studioPhoto;
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (studioPhoto) {
+      // Option C photo has natural studio lighting without a cartoon fixture.
+      return;
+    }
     canvas.save();
     canvas.scale(size.width / 360.0, size.height / 450.0);
     canvas.clipRect(const Rect.fromLTWH(0, 0, 360, 450));
@@ -163,7 +202,8 @@ class LampPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant LampPainter oldDelegate) =>
-      oldDelegate.lightOn != lightOn;
+      oldDelegate.lightOn != lightOn ||
+      oldDelegate.studioPhoto != studioPhoto;
 }
 
 // ---------------------------------------------------------------------------
@@ -201,12 +241,14 @@ class GaugePainter extends CustomPainter {
     this.appearance = BrewV3Appearance.dark,
     this.liveState,
     this.visuals,
+    this.studioPhoto = false,
   }) : super(repaint: _mergeRepaint(<Listenable?>[liveState, visuals]));
 
   final BrewViewState state;
   final BrewV3Appearance appearance;
   final ValueListenable<BrewViewState>? liveState;
   final ValueListenable<BrewVisualState>? visuals;
+  final bool studioPhoto;
 
   static const double _startAngleDeg = 160.0; // 180 - atan(53 / 145.7)
   static const double _sweepDeg = 220.0;
@@ -219,7 +261,7 @@ class GaugePainter extends CustomPainter {
     canvas.save();
     canvas.scale(size.width / 360.0, size.height / 450.0);
     canvas.clipRect(const Rect.fromLTWH(0, 0, 360, 450));
-    canvas.translate(0, 34);
+    canvas.translate(0, studioPhoto ? 14 : 34);
 
     _paintArc(canvas, v, s);
     _paintTexts(canvas, s);
@@ -365,7 +407,8 @@ class GaugePainter extends CustomPainter {
       oldDelegate.state != state ||
       oldDelegate.appearance != appearance ||
       oldDelegate.liveState != liveState ||
-      oldDelegate.visuals != visuals;
+      oldDelegate.visuals != visuals ||
+      oldDelegate.studioPhoto != studioPhoto;
 }
 
 // ---------------------------------------------------------------------------
@@ -399,6 +442,7 @@ class DevicePainter extends CustomPainter {
     this.liveState,
     this.visuals,
     this.mode = DevicePaintMode.all,
+    this.studioPhoto = false,
   }) : super(
          repaint: (mode == DevicePaintMode.moving ||
                  mode == DevicePaintMode.all)
@@ -415,6 +459,7 @@ class DevicePainter extends CustomPainter {
   final ValueListenable<BrewViewState>? liveState;
   final ValueListenable<BrewVisualState>? visuals;
   final DevicePaintMode mode;
+  final bool studioPhoto;
 
   static const Color _base = Color(0xFF4A2116);
   static const Color _baseTop = Color(0xFFB0673F);
@@ -445,6 +490,43 @@ class DevicePainter extends CustomPainter {
     canvas.save();
     canvas.scale(size.width / 360.0, size.height / 450.0);
     canvas.clipRect(const Rect.fromLTWH(0, 0, 360, 450));
+
+    if (studioPhoto) {
+      switch (mode) {
+        case DevicePaintMode.all:
+          StudioOverlayPainter.paintMoving(
+            canvas,
+            state: s,
+            visual: v,
+            phaseRad: phase,
+            appearance: appearance,
+          );
+          StudioOverlayPainter.paintStaticFront(
+            canvas,
+            state: s,
+            appearance: appearance,
+          );
+        case DevicePaintMode.staticBack:
+          break;
+        case DevicePaintMode.moving:
+          StudioOverlayPainter.paintMoving(
+            canvas,
+            state: s,
+            visual: v,
+            phaseRad: phase,
+            appearance: appearance,
+          );
+        case DevicePaintMode.staticFront:
+          StudioOverlayPainter.paintStaticFront(
+            canvas,
+            state: s,
+            appearance: appearance,
+          );
+      }
+      canvas.restore();
+      return;
+    }
+
     canvas.translate(0, 34); // main group
     canvas.translate(62.2, 142.4); // device group
     canvas.scale(0.62);
@@ -1026,5 +1108,6 @@ class DevicePainter extends CustomPainter {
       oldDelegate.appearance != appearance ||
       oldDelegate.mode != mode ||
       oldDelegate.liveState != liveState ||
-      oldDelegate.visuals != visuals;
+      oldDelegate.visuals != visuals ||
+      oldDelegate.studioPhoto != studioPhoto;
 }
