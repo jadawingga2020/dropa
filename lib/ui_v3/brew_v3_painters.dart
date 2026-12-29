@@ -223,6 +223,11 @@ Listenable? _mergeRepaint(List<Listenable?> listenables) {
   return Listenable.merge(items);
 }
 
+/// Splits [GaugePainter] so the smooth 60/120 fps arc repaints independently
+/// from the numeric text (which only changes on BLE packets or timer ticks),
+/// avoiding redundant [TextPainter] layouts every animation frame.
+enum GaugePaintMode { all, arc, text }
+
 /// Paints the single-arc gauge and the headline texts:
 /// track `M34.3 223A155 155 0 1 1 325.7 223`, active arc
 /// `M34.3 223A155 155 0 lf 1 ex ey` with the reference's angle formula
@@ -242,13 +247,21 @@ class GaugePainter extends CustomPainter {
     this.liveState,
     this.visuals,
     this.studioPhoto = false,
-  }) : super(repaint: _mergeRepaint(<Listenable?>[liveState, visuals]));
+    this.mode = GaugePaintMode.all,
+  }) : super(
+         repaint: switch (mode) {
+           GaugePaintMode.arc => _mergeRepaint(<Listenable?>[visuals]),
+           GaugePaintMode.text => _mergeRepaint(<Listenable?>[liveState]),
+           GaugePaintMode.all => _mergeRepaint(<Listenable?>[liveState, visuals]),
+         },
+       );
 
   final BrewViewState state;
   final BrewV3Appearance appearance;
   final ValueListenable<BrewViewState>? liveState;
   final ValueListenable<BrewVisualState>? visuals;
   final bool studioPhoto;
+  final GaugePaintMode mode;
 
   static const double _startAngleDeg = 160.0; // 180 - atan(53 / 145.7)
   static const double _sweepDeg = 220.0;
@@ -263,8 +276,12 @@ class GaugePainter extends CustomPainter {
     canvas.clipRect(const Rect.fromLTWH(0, 0, 360, 450));
     canvas.translate(0, studioPhoto ? 14 : 34);
 
-    _paintArc(canvas, v, s);
-    _paintTexts(canvas, s);
+    if (mode == GaugePaintMode.all || mode == GaugePaintMode.arc) {
+      _paintArc(canvas, v, s);
+    }
+    if (mode == GaugePaintMode.all || mode == GaugePaintMode.text) {
+      _paintTexts(canvas, s);
+    }
 
     canvas.restore();
   }
@@ -408,7 +425,8 @@ class GaugePainter extends CustomPainter {
       oldDelegate.appearance != appearance ||
       oldDelegate.liveState != liveState ||
       oldDelegate.visuals != visuals ||
-      oldDelegate.studioPhoto != studioPhoto;
+      oldDelegate.studioPhoto != studioPhoto ||
+      oldDelegate.mode != mode;
 }
 
 // ---------------------------------------------------------------------------
@@ -423,16 +441,19 @@ class GaugePainter extends CustomPainter {
 /// halo) follow [appearance] so the device stays clearly visible on light
 /// themes; dark themes use the exact reference colours.
 ///
-/// Round A splits the drawing into three layers so the expensive static device
-/// is isolated in its own [RepaintBoundary]:
+/// Round A splits the drawing into layers so expensive static parts stay
+/// isolated in their own [RepaintBoundary]:
 ///  * [DevicePaintMode.staticBack] — base, scale body, stand, bowl, handle and
 ///    glass tint;
-///  * [DevicePaintMode.moving] — liquid, stream and the scale's live digits;
+///  * [DevicePaintMode.moving] — liquid, stream and the scale's live digits
+///    (kept for standalone callers/tests);
+///  * [DevicePaintMode.movingLiquid] — liquid and stream only (60/120 fps,
+///    zero text layout);
+///  * [DevicePaintMode.display] — scale live digits / OLED only (repaints
+///    only when [liveState] changes on packets or timer ticks);
 ///  * [DevicePaintMode.staticFront] — glass outline, target line, ticks,
 ///    dripper and stand top.
-/// When [liveState] / [visuals] are supplied the moving layer repaints from
-/// those notifiers at ticker speed without rebuilding the widget tree.
-enum DevicePaintMode { all, staticBack, moving, staticFront }
+enum DevicePaintMode { all, staticBack, moving, movingLiquid, display, staticFront }
 
 class DevicePainter extends CustomPainter {
   DevicePainter({
@@ -444,10 +465,14 @@ class DevicePainter extends CustomPainter {
     this.mode = DevicePaintMode.all,
     this.studioPhoto = false,
   }) : super(
-         repaint: (mode == DevicePaintMode.moving ||
-                 mode == DevicePaintMode.all)
-             ? _mergeRepaint(<Listenable?>[phaseTurns, liveState, visuals])
-             : null,
+         repaint: switch (mode) {
+           DevicePaintMode.movingLiquid =>
+             _mergeRepaint(<Listenable?>[phaseTurns, visuals]),
+           DevicePaintMode.display => _mergeRepaint(<Listenable?>[liveState]),
+           DevicePaintMode.moving || DevicePaintMode.all =>
+             _mergeRepaint(<Listenable?>[phaseTurns, liveState, visuals]),
+           DevicePaintMode.staticBack || DevicePaintMode.staticFront => null,
+         },
        );
 
   final BrewViewState state;
@@ -516,6 +541,18 @@ class DevicePainter extends CustomPainter {
             phaseRad: phase,
             appearance: appearance,
           );
+        case DevicePaintMode.movingLiquid:
+          StudioOverlayPainter.paintMovingLiquid(
+            canvas,
+            visual: v,
+            phaseRad: phase,
+          );
+        case DevicePaintMode.display:
+          StudioOverlayPainter.paintDisplay(
+            canvas,
+            state: s,
+            appearance: appearance,
+          );
         case DevicePaintMode.staticFront:
           StudioOverlayPainter.paintStaticFront(
             canvas,
@@ -558,6 +595,12 @@ class DevicePainter extends CustomPainter {
         _paintGlassBottomBand(canvas);
         _paintScaleDisplay(canvas, s);
         _paintStream(canvas, phase, v);
+      case DevicePaintMode.movingLiquid:
+        _paintLiquid(canvas, phase, v);
+        _paintGlassBottomBand(canvas);
+        _paintStream(canvas, phase, v);
+      case DevicePaintMode.display:
+        _paintScaleDisplay(canvas, s);
       case DevicePaintMode.staticFront:
         _paintGlassOutline(canvas);
         _paintTargetLine(canvas);

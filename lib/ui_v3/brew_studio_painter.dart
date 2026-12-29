@@ -138,6 +138,16 @@ class StudioOverlayPainter {
     required double phaseRad,
     required BrewV3Appearance appearance,
   }) {
+    paintMovingLiquid(canvas, visual: visual, phaseRad: phaseRad);
+    paintDisplay(canvas, state: state, appearance: appearance);
+  }
+
+  /// Paints only the animated liquid and falling stream (no OLED text layout).
+  static void paintMovingLiquid(
+    Canvas canvas, {
+    required BrewVisualState visual,
+    required double phaseRad,
+  }) {
     // Convert ticker-interpolated vector `visual.liquidY` (325 @ 0g -> 210 @ 300g)
     // back into smoothed grams without modifying BrewV3State or BrewV3Screen.
     final double smoothWeight = ((325.0 - visual.liquidY) / 115.0 * 300.0)
@@ -146,6 +156,14 @@ class StudioOverlayPainter {
 
     _paintAmberLiquid(canvas, smoothWeight, surfaceY, phaseRad, visual);
     _paintAmberStream(canvas, surfaceY, phaseRad, visual);
+  }
+
+  /// Paints only the digital scale OLED panel (repaints on packets / ticks).
+  static void paintDisplay(
+    Canvas canvas, {
+    required BrewViewState state,
+    required BrewV3Appearance appearance,
+  }) {
     _paintScaleOled(canvas, state, appearance);
   }
 
@@ -314,17 +332,26 @@ class StudioOverlayPainter {
 
     // 7. Re-impose subtle soft studio glass reflections OVER the coffee so it
     //    looks unmistakably contained behind curved borosilicate glass.
-    final Paint leftSpec = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4.5
-      ..strokeCap = StrokeCap.round
-      ..color = Colors.white.withValues(alpha: 0.10)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2);
+    //    Uses layered translucent strokes instead of MaskFilter.blur to avoid
+    //    expensive per-frame Gaussian blur passes on mobile GPUs.
+    final Path leftSpecPath = Path()
+      ..moveTo(153.0, 294.0)
+      ..quadraticBezierTo(145.0, 324.0, 147.0, 353.0);
     canvas.drawPath(
-      Path()
-        ..moveTo(153.0, 294.0)
-        ..quadraticBezierTo(145.0, 324.0, 147.0, 353.0),
-      leftSpec,
+      leftSpecPath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 7.5
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.white.withValues(alpha: 0.045),
+    );
+    canvas.drawPath(
+      leftSpecPath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.5
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.white.withValues(alpha: 0.085),
     );
     final Paint rightRim = Paint()
       ..style = PaintingStyle.stroke
@@ -389,18 +416,23 @@ class StudioOverlayPainter {
     final double topW = 2.1 + strength * 2.6;
     final double bottomW = 1.3 + strength * 1.8;
 
-    // Soft outer amber glow halo.
+    // Soft outer amber glow halo (widened translucent stroke, no blur pass).
     final Path stream = Path()
       ..moveTo(x - topW / 2.0, y1)
       ..lineTo(x + topW / 2.0, y1)
       ..lineTo(x + bottomW / 2.0, y2)
       ..lineTo(x - bottomW / 2.0, y2)
       ..close();
+    final Path streamHalo = Path()
+      ..moveTo(x - topW / 2.0 - 1.8, y1)
+      ..lineTo(x + topW / 2.0 + 1.8, y1)
+      ..lineTo(x + bottomW / 2.0 + 1.6, y2)
+      ..lineTo(x - bottomW / 2.0 - 1.6, y2)
+      ..close();
     canvas.drawPath(
-      stream,
+      streamHalo,
       Paint()
-        ..color = const Color(0xFFFF9A32).withValues(alpha: 0.24 + strength * 0.14)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2),
+        ..color = const Color(0xFFFF9A32).withValues(alpha: 0.18 + strength * 0.10),
     );
 
     // Core translucent amber column.
@@ -470,10 +502,8 @@ class StudioOverlayPainter {
       height: ry * 2.0,
     );
     canvas.drawOval(
-      oval.inflate(1.2),
-      Paint()
-        ..color = const Color(0xFFFF9A32).withValues(alpha: 0.25)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5),
+      oval.inflate(1.4),
+      Paint()..color = const Color(0xFFFF9A32).withValues(alpha: 0.19),
     );
     canvas.drawOval(
       oval,
@@ -640,13 +670,11 @@ class StudioOverlayPainter {
         ? const Color(0xFFF3EEE5)
         : const Color(0xFF8C9296);
     if (state.isBrewing) {
-      // Tiny soft orange active timer dot while brewing.
+      // Tiny soft orange active timer dot while brewing (no blur pass).
       canvas.drawCircle(
         Offset(panel.left + 10.5, panel.center.dy),
-        2.3,
-        Paint()
-          ..color = BrewV3Colors.accent.withValues(alpha: 0.45)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5),
+        3.1,
+        Paint()..color = BrewV3Colors.accent.withValues(alpha: 0.28),
       );
       canvas.drawCircle(
         Offset(panel.left + 10.5, panel.center.dy),
@@ -720,7 +748,17 @@ class StudioOverlayPainter {
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,
-    ).copyWith(fontFeatures: const <FontFeature>[FontFeature.tabularFigures()]);
+    ).copyWith(
+      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+      shadows: glowAlpha > 0.0
+          ? <Shadow>[
+              Shadow(
+                color: color.withValues(alpha: glowAlpha * 0.85),
+                blurRadius: 3.0,
+              ),
+            ]
+          : null,
+    );
     final TextPainter tp = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: TextDirection.ltr,
@@ -730,22 +768,6 @@ class StudioOverlayPainter {
         ? x - tp.width / 2.0
         : (anchorEnd ? x - tp.width : x);
     final double dy = centerY - tp.height / 2.0;
-
-    if (glowAlpha > 0.0) {
-      final Paint glowPaint = Paint()
-        ..color = color.withValues(alpha: glowAlpha)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2);
-      final TextPainter glowTp = TextPainter(
-        text: TextSpan(
-          text: text,
-          style: style.copyWith(color: null, foreground: glowPaint),
-        ),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-      )..layout();
-      glowTp.paint(canvas, Offset(dx, dy));
-      glowTp.dispose();
-    }
 
     tp.paint(canvas, Offset(dx, dy));
     tp.dispose();

@@ -654,3 +654,24 @@ D:\DROPA
   - GitHub repo `jadawingga2020/dropa` — push commit v2 ขึ้น `main`, tag `v2`, GitHub Release **v2** (published, ไม่ใช่ draft/pre-release) แนบ asset `Dropa-v2.apk`; `releases/latest` ชี้ที่ v2 และ `digest` ของ asset ตรงกับ SHA-256 ด้านบน; asset ของ v1 ไม่ถูกแก้ไข
   - ไม่แตะ: `analysis/` (447 MB), `Nutridays_1.3.0_APKPure.apk` (SHA-256 `44C83D53047A1917DF1BB659CBBF74EA4D57D71C6C96A8DB129C886376913D09`), ไฟล์ logic BLE (`lib/ble/*`) และ asset/สูตรเดิม
 - **ข้อจำกัด:** หน้าชงโหมดสมจริงยังไม่ได้ทดสอบบนอุปกรณ์ Android/iOS จริงหรือกับตาชั่งจริง; ภาพพื้นหลังเป็นภาพถ่ายที่ bundle ไว้ (~110 KB) ส่วนน้ำกาแฟ/สายริน/จอ OLED เป็นเลเยอร์วาดตามค่าจริง ไม่ใช่ภาพถ่ายสด; ภาพถูกออกแบบสำหรับธีมสตูดิโอดำเท่านั้น (ธีมอื่นยังเป็นเวกเตอร์ดั้งเดิม); v2 ยังเซ็นด้วย debug keystore เดิมและยังไม่ได้ build IPA บนเครื่องนี้ (ต้อง build ผ่าน macOS/Codemagic — `pubspec.yaml` พร้อมที่ `1.1.0+2`)
+
+## 19. v4 — ลดดีเลย์ตัวเลขน้ำหนักตาชั่ง Bluetooth และเพิ่มความลื่นหน้าชง (2026-12-29)
+
+- **ปัญหาที่รายงาน:** สมาชิกกลุ่มทดสอบแจ้งว่าตอนดริปจริง ตัวเลขน้ำหนักบนจอแอปดีเลย์จากหน้าจอตาชั่งจริงราว 1–2 วินาที ทำให้เทน้ำเลยเป้า
+- **ไฟล์ที่แก้:**
+  - `lib/ble/universal_ble_gateway.dart` — ผูก `characteristicValueStream` ก่อนเปิด CCCD (`subscribeNotifications`/`subscribeIndications`) และยกเลิก listener หาก subscribe พลาด; เพิ่ม `requestConnectionPriority(deviceId, BleConnectionPriority.highPerformance, timeout: 2s)` เฉพาะ Android แบบ best-effort หลัง subscribe (เป็นคำแนะนำ link parameter ระดับ OS เท่านั้น — ยังคงอ่านอย่างเดียว `FFB0/FFB2`, บล็อก `F000FFC0`, ไม่มีคำสั่งเขียน/Tare)
+  - `lib/ble/ble_connect_controller.dart` — เพิ่มตัววัดความถี่รับแพ็กเก็ต `FFB2` (`packetsPerSecond`, `lastPacketIntervalMs`, `maxPacketIntervalMs`) และรีเซ็ตเมื่อตัด/หลุดการเชื่อมต่อ
+  - `lib/ui_v3/ble_connect_page.dart` — แสดงบรรทัด `อัตรารับน้ำหนักจริง` (`Key('ble-packet-rate-stats')`) ในส่วนข้อมูลสำหรับนักพัฒนา
+  - `lib/ui_v3/brew_v3_screen.dart` — ตัดการอัปเดต `_liveState`/`_visuals`/กราฟซ้ำ 2 รอบต่อ 1 packet (ให้ `_handleRealEngineChanged()` จัดการรอบเดียวและข้าม repaint เมื่อเป็น frame ที่ไม่เปลี่ยนค่า); ปรับ `_kVisualSmoothTauSeconds` จาก `0.032` → `0.022`
+  - `lib/ui_v3/brew_v3_painters.dart` — เพิ่ม `GaugePaintMode` (`arc`/`text`) และ `DevicePaintMode` (`movingLiquid`/`display`) เพื่อแยก layer แอนิเมชัน 60/120 fps ออกจากตัวเลข/จอ OLED (ลด `TextPainter` layout ต่อเฟรม)
+  - `lib/ui_v3/brew_studio_painter.dart` — เพิ่ม `paintMovingLiquid`/`paintDisplay`, ถอด `MaskFilter.blur` ออกจากเงาแก้ว/สายน้ำ/หยดกาแฟ/จุดสถานะ OLED, และใช้ `TextPainter` เดียวพร้อม `TextStyle.shadows`
+  - `lib/ui_v3/brew_v3_view.dart` — ครอบภาพสตูดิโอ Option C + vignette ด้วย `RepaintBoundary` และแยก `RepaintBoundary` สำหรับ `brew-gauge-arc-layer`, `brew-gauge-layer`, `brew-device-layer`, `brew-device-display-layer`
+  - `test/ble/ble_real_scale_test.dart` — เพิ่มการตรวจ `lastPacketIntervalMs`, `maxPacketIntervalMs`, `packetsPerSecond`
+  - `pubspec.yaml` — bump `version: 1.2.1+4`
+- **ผลตรวจและทดสอบกับฮาร์ดแวร์จริง (2026-12-29):**
+  - `flutter analyze` → **No issues found!**
+  - `flutter test --timeout 120s` → **195 passed**
+  - `flutter build apk --release` (JDK 21) → **สำเร็จ** `D:\DROPA\Dropa-v4.apk` (`54,889,865` bytes, SHA-256 `1DD3DB1A2387EB5B438BC9BE6713D4D3E8AFC215DD488B356A76411961F512A8`, `versionName=1.2.1`, `versionCode=4`, `minSdk 24`, `targetSdk 36`)
+  - ลายเซ็น APK (`apksigner`): `CN=Android Debug`, SHA-256 `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` (debug keystore ใหม่หลังลง Windows ใหม่ — ผู้ใช้เดิม v1–v3 ต้องถอนก่อนติดตั้ง v4 ครั้งเดียว)
+  - ทดสอบจริงบน **Samsung Galaxy S24 Ultra (`SM_S928B`) + `MY_SCALE`**: `BTA_GATTC_NOTIF_EVT` เข้าทุก `117–183 ms` (~7.5 packets/วิ) หลังตาชั่งขอปรับ `interval=48, latency=2` กลับจาก `interval=12, latency=1`; `dumpsys gfxinfo` แสดง p50 `5 ms`, GPU p95 `9 ms`; ผู้ใช้ยืนยันทดสอบผ่านแล้ว
+- **หมายเหตุ:** เครื่องที่เพิ่งลง Windows ใหม่ติดตั้งเครื่องมือใหม่ทั้งหมด (`Flutter 3.50.3`, `Dart 3.14.3`, `Android SDK 34/35/36/37`, `CMake 3.22.1`, `JDK 21`, `MinGit`, `gh`); ควรสำรอง `C:\Users\jadaw\.android\debug.keystore` ชุดนี้ไว้เพื่อให้ v5+ อัปเดตทับ v4 ได้ตลอด

@@ -168,8 +168,8 @@ class BrewV3Screen extends StatefulWidget {
 class _BrewV3ScreenState extends State<BrewV3Screen>
     with SingleTickerProviderStateMixin {
   /// Exponential smoothing time constant for gauge arc / liquid interpolation.
-  /// Reaches ~95.6% of target within 100 ms (~100 ms feel at 60/120 Hz).
-  static const double _kVisualSmoothTauSeconds = 0.032;
+  /// Reaches ~95% of target within ~66 ms for snappy visual response.
+  static const double _kVisualSmoothTauSeconds = 0.022;
 
   /// Minimum positive real flow (g/s) that drives the pouring/drip visual.
   static const double _kRealPouringFlowThreshold = 0.1;
@@ -707,15 +707,21 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
     }
     final BleConnectController c = _bleController;
     final ScaleFfb2Reading? reading = c.reading;
-    if (c.phase == BleConnectPhase.connected &&
-        reading != null &&
-        c.validPackets != _lastRealPacketCount) {
-      _lastRealPacketCount = c.validPackets;
-      _realEngine.onReading(
-        grams: reading.grams,
-        flowGramsPerSecond: c.flowGramsPerSecond,
-        stable: reading.stable,
-      );
+    if (c.phase == BleConnectPhase.connected && reading != null) {
+      if (c.validPackets != _lastRealPacketCount) {
+        _lastRealPacketCount = c.validPackets;
+        _realEngine.onReading(
+          grams: reading.grams,
+          flowGramsPerSecond: c.flowGramsPerSecond,
+          stable: reading.stable,
+        );
+      }
+      // RealBrewEngine.onReading() notifies _handleRealEngineChanged(), which
+      // already syncs _liveState, _visuals and the chart once per valid packet;
+      // invalid/keep-alive frames leave the reading unchanged so skip repaint.
+      if (!_demoMode) {
+        return;
+      }
     }
     if (_demoMode || !mounted) {
       return;

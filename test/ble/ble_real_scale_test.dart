@@ -397,6 +397,10 @@ void main() {
       expect(valueNotifications, 10);
       // Only the leading notification fired inside the 250 ms window.
       expect(logNotifications, 1);
+      // Arrival-interval diagnostics track the real stream without throttling.
+      expect(c.lastPacketIntervalMs, 20);
+      expect(c.maxPacketIntervalMs, 20);
+      expect(c.packetsPerSecond, closeTo(50.0, 0.5));
     },
   );
 }

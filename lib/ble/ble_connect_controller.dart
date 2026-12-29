@@ -176,6 +176,13 @@ class BleConnectController extends ChangeNotifier {
   int _validPackets = 0;
   int _invalidPackets = 0;
 
+  // Lightweight arrival-interval diagnostics for the developer log.
+  static const int _maxRecentPacketTimes = 20;
+  DateTime? _lastValidPacketAt;
+  int? _lastPacketIntervalMs;
+  int? _maxPacketIntervalMs;
+  final List<DateTime> _recentPacketTimes = <DateTime>[];
+
   bool _exporting = false;
   String? _exportMessage;
   String? _lastExportPath;
@@ -268,6 +275,30 @@ class BleConnectController extends ChangeNotifier {
   /// header or checksum) in this session.
   int get invalidPackets => _invalidPackets;
 
+  /// Interval in milliseconds between the two most recent valid `FFB2` frames.
+  int? get lastPacketIntervalMs => _lastPacketIntervalMs;
+
+  /// Largest interval in milliseconds observed between consecutive valid
+  /// `FFB2` frames in the current session.
+  int? get maxPacketIntervalMs => _maxPacketIntervalMs;
+
+  /// Estimated valid `FFB2` notification rate (packets/sec) over the most
+  /// recent window, or null until at least two valid frames arrived.
+  double? get packetsPerSecond {
+    if (_recentPacketTimes.length < 2) {
+      return null;
+    }
+    final int spanUs = _recentPacketTimes.last
+        .difference(_recentPacketTimes.first)
+        .inMicroseconds;
+    if (spanUs <= 0) {
+      return null;
+    }
+    return (_recentPacketTimes.length - 1) *
+        Duration.microsecondsPerSecond /
+        spanUs;
+  }
+
   int get subscribedCharacteristicCount =>
       _probes.values.where((BleCharacteristicProbe p) => p.subscribed).length;
 
@@ -291,6 +322,10 @@ class BleConnectController extends ChangeNotifier {
     _realSamples.clear();
     _validPackets = 0;
     _invalidPackets = 0;
+    _lastValidPacketAt = null;
+    _lastPacketIntervalMs = null;
+    _maxPacketIntervalMs = null;
+    _recentPacketTimes.clear();
   }
 
   /// Decodes one accepted `FFB0/FFB2` raw notification with the confirmed
@@ -304,6 +339,21 @@ class BleConnectController extends ChangeNotifier {
     _validPackets++;
     _reading = decoded;
     final DateTime now = _clock();
+    final DateTime? prevPacketAt = _lastValidPacketAt;
+    if (prevPacketAt != null) {
+      final int dtMs = now.difference(prevPacketAt).inMilliseconds;
+      final int clampedMs = dtMs < 0 ? 0 : dtMs;
+      _lastPacketIntervalMs = clampedMs;
+      final int? prevMax = _maxPacketIntervalMs;
+      if (prevMax == null || clampedMs > prevMax) {
+        _maxPacketIntervalMs = clampedMs;
+      }
+    }
+    _lastValidPacketAt = now;
+    _recentPacketTimes.add(now);
+    if (_recentPacketTimes.length > _maxRecentPacketTimes) {
+      _recentPacketTimes.removeAt(0);
+    }
     _firstReadingAt ??= now;
     final double grams = decoded.grams;
     final DateTime? anchorAt = _flowAnchorAt;

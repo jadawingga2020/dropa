@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:universal_ble/universal_ble.dart' as ub;
 
 import 'ble_gateway.dart';
@@ -153,52 +155,82 @@ class UniversalBleGateway implements BleGateway {
     if (!useNotify && !characteristic.supportsIndicate) {
       throw const BleGatewayException('FFB2 ไม่มีคุณสมบัติ notify/indicate');
     }
-    // Standard GATT subscription (CCCD) needed to observe packets. No value
-    // is written to any characteristic.
-    if (useNotify) {
-      await ub.UniversalBle.subscribeNotifications(
-        deviceId,
-        characteristic.serviceUuid,
-        characteristic.uuid,
-      );
-    } else {
-      await ub.UniversalBle.subscribeIndications(
-        deviceId,
-        characteristic.serviceUuid,
-        characteristic.uuid,
-      );
-    }
     final String key =
         '$deviceId|${characteristic.serviceUuid}|${characteristic.uuid}';
-    if (_valueSubscriptions.containsKey(key)) {
-      return;
-    }
     final BlePacketSource source = useNotify
         ? BlePacketSource.notification
         : BlePacketSource.indication;
-    _subscriptionSources[key] = source;
-    _valueSubscriptions[key] = ub.UniversalBle.characteristicValueStream(
-      deviceId,
-      characteristic.uuid,
-      serviceId: characteristic.serviceUuid,
-    ).listen(
-      (List<int> value) {
-        _packetController.add(
-          BleRawPacket(
-            seq: 0,
-            timestamp: DateTime.now(),
-            deviceId: deviceId,
-            serviceUuid: characteristic.serviceUuid,
-            characteristicUuid: characteristic.uuid,
-            source: _subscriptionSources[key] ?? source,
-            bytes: List<int>.unmodifiable(value),
-          ),
+    final bool addedListener = !_valueSubscriptions.containsKey(key);
+    if (addedListener) {
+      // Attach the value-stream listener before enabling CCCD notifications so
+      // the earliest frames are never dropped.
+      _subscriptionSources[key] = source;
+      _valueSubscriptions[key] = ub.UniversalBle.characteristicValueStream(
+        deviceId,
+        characteristic.uuid,
+        serviceId: characteristic.serviceUuid,
+      ).listen(
+        (List<int> value) {
+          _packetController.add(
+            BleRawPacket(
+              seq: 0,
+              timestamp: DateTime.now(),
+              deviceId: deviceId,
+              serviceUuid: characteristic.serviceUuid,
+              characteristicUuid: characteristic.uuid,
+              source: _subscriptionSources[key] ?? source,
+              bytes: List<int>.unmodifiable(value),
+            ),
+          );
+        },
+        onError: (Object _) {
+          // A single failed notification stream must not crash the session.
+        },
+      );
+    }
+    // Standard GATT subscription (CCCD) needed to observe packets. No value
+    // is written to any characteristic.
+    try {
+      if (useNotify) {
+        await ub.UniversalBle.subscribeNotifications(
+          deviceId,
+          characteristic.serviceUuid,
+          characteristic.uuid,
         );
-      },
-      onError: (Object _) {
-        // A single failed notification stream must not crash the session.
-      },
-    );
+      } else {
+        await ub.UniversalBle.subscribeIndications(
+          deviceId,
+          characteristic.serviceUuid,
+          characteristic.uuid,
+        );
+      }
+    } catch (_) {
+      if (addedListener) {
+        await _valueSubscriptions.remove(key)?.cancel();
+        _subscriptionSources.remove(key);
+      }
+      rethrow;
+    }
+    // On Android, request low-latency BLE connection parameters so scale
+    // notifications arrive promptly instead of being delayed/batched by a
+    // power-saving connection interval. This is an OS link parameter hint
+    // only — it never reads, writes or subscribes to any characteristic.
+    unawaited(_requestLowLatencyConnection(deviceId));
+  }
+
+  Future<void> _requestLowLatencyConnection(String deviceId) async {
+    if (defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+    try {
+      await ub.UniversalBle.requestConnectionPriority(
+        deviceId,
+        ub.BleConnectionPriority.highPerformance,
+        timeout: const Duration(seconds: 2),
+      );
+    } catch (_) {
+      // Best-effort hint: older stacks or devices may reject priority changes.
+    }
   }
 
   @override

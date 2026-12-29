@@ -199,39 +199,41 @@ class BrewV3Scene extends StatelessWidget {
           fit: StackFit.expand,
           children: <Widget>[
             if (useStudioPhoto && layers.device)
-              IgnorePointer(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    Image.asset(
-                      kBrewStudioOptionCAsset,
-                      key: const Key('brew-studio-photo'),
-                      fit: BoxFit.fill,
-                      gaplessPlayback: true,
-                      filterQuality: FilterQuality.high,
-                      errorBuilder:
-                          (BuildContext context, Object error, StackTrace? stack) {
-                            return const SizedBox.shrink();
-                          },
-                    ),
-                    // Subtle top/bottom/side vignette so the studio photo blends
-                    // seamlessly into the dark page chrome without hard seams.
-                    const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: <Color>[
-                            Color(0xE6050506),
-                            Color(0x00050506),
-                            Color(0x00050506),
-                            Color(0xEB050506),
-                          ],
-                          stops: <double>[0.0, 0.14, 0.90, 1.0],
+              RepaintBoundary(
+                child: IgnorePointer(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      Image.asset(
+                        kBrewStudioOptionCAsset,
+                        key: const Key('brew-studio-photo'),
+                        fit: BoxFit.fill,
+                        gaplessPlayback: true,
+                        filterQuality: FilterQuality.high,
+                        errorBuilder:
+                            (BuildContext context, Object error, StackTrace? stack) {
+                              return const SizedBox.shrink();
+                            },
+                      ),
+                      // Subtle top/bottom/side vignette so the studio photo blends
+                      // seamlessly into the dark page chrome without hard seams.
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: <Color>[
+                              Color(0xE6050506),
+                              Color(0x00050506),
+                              Color(0x00050506),
+                              Color(0xEB050506),
+                            ],
+                            stops: <double>[0.0, 0.14, 0.90, 1.0],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             if (layers.light)
@@ -245,7 +247,20 @@ class BrewV3Scene extends StatelessWidget {
                   ),
                 ),
               ),
-            if (layers.gauge)
+            if (layers.gauge) ...<Widget>[
+              RepaintBoundary(
+                child: CustomPaint(
+                  key: const Key('brew-gauge-arc-layer'),
+                  painter: GaugePainter(
+                    state: state,
+                    appearance: appearance,
+                    liveState: liveState,
+                    visuals: visuals,
+                    studioPhoto: useStudioPhoto,
+                    mode: GaugePaintMode.arc,
+                  ),
+                ),
+              ),
               RepaintBoundary(
                 child: CustomPaint(
                   key: const Key('brew-gauge-layer'),
@@ -255,9 +270,11 @@ class BrewV3Scene extends StatelessWidget {
                     liveState: liveState,
                     visuals: visuals,
                     studioPhoto: useStudioPhoto,
+                    mode: GaugePaintMode.text,
                   ),
                 ),
               ),
+            ],
             if (layers.device) ...<Widget>[
               RepaintBoundary(
                 child: CustomPaint(
@@ -280,7 +297,21 @@ class BrewV3Scene extends StatelessWidget {
                     appearance: appearance,
                     liveState: liveState,
                     visuals: visuals,
-                    mode: DevicePaintMode.moving,
+                    mode: DevicePaintMode.movingLiquid,
+                    studioPhoto: useStudioPhoto,
+                  ),
+                ),
+              ),
+              RepaintBoundary(
+                child: CustomPaint(
+                  key: const Key('brew-device-display-layer'),
+                  painter: DevicePainter(
+                    state: state,
+                    phaseTurns: phaseTurns,
+                    appearance: appearance,
+                    liveState: liveState,
+                    visuals: visuals,
+                    mode: DevicePaintMode.display,
                     studioPhoto: useStudioPhoto,
                   ),
                 ),

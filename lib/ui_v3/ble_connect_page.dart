@@ -1640,6 +1640,15 @@ class _PacketLogSection extends StatelessWidget {
     final List<BleRawPacket> visiblePackets = packets.length > _maxVisiblePackets
         ? packets.sublist(packets.length - _maxVisiblePackets).reversed.toList()
         : packets.reversed.toList();
+    final int? lastGapMs = c.lastPacketIntervalMs;
+    final double? hz = c.packetsPerSecond;
+    final int? maxGapMs = c.maxPacketIntervalMs;
+    final String? rateStats = lastGapMs == null
+        ? null
+        : 'อัตรารับน้ำหนักจริง: '
+              '${hz == null ? '—' : '~${hz.toStringAsFixed(1)} packet/วิ'} · '
+              'ล่าสุด $lastGapMs ms · '
+              'สูงสุด ${maxGapMs == null ? '—' : '$maxGapMs ms'}';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1696,6 +1705,15 @@ class _PacketLogSection extends StatelessWidget {
             ),
           )
         else ...<Widget>[
+          if (rateStats != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                rateStats,
+                key: const Key('ble-packet-rate-stats'),
+                style: _mono(size: 11, color: palette.textSub),
+              ),
+            ),
           if (packets.length > _maxVisiblePackets)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
