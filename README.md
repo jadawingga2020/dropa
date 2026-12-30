@@ -2,7 +2,7 @@
 
 **ผู้ช่วยชงกาแฟดริปที่ทำงานร่วมกับตาชั่ง Bluetooth แบบเรียลไทม์ — หน้าจอเดียว ครบทั้งตาชั่ง บลูทูธ โหมดตวงประมาณ และหน้าชงสตูดิโอสมจริงที่สลับกับแบบดั้งเดิมได้**
 
-![Version](https://img.shields.io/badge/version-1.2.1%20v4-E8603A)
+![Version](https://img.shields.io/badge/version-1.3.0%20v5-E8603A)
 ![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS-1F1B18)
 ![Flutter](https://img.shields.io/badge/Flutter-3.50.3-02569B?logo=flutter&logoColor=white)
 
@@ -14,10 +14,10 @@ DROPA คือแอปช่วยชงกาแฟดริปสำหร�
 
 | แพลตฟอร์ม | ไฟล์ | เวอร์ชัน | หมายเหตุ |
 | --- | --- | --- | --- |
-| **Android 7.0+** | [**Dropa-v4.apk**](https://github.com/jadawingga2020/dropa/releases/latest) | 1.2.1 (v4) | 54,889,865 bytes (~52.3 MB) ติดตั้งได้ทันที *(ต้องถอน v1–v3 ก่อนลง v4 ครั้งเดียวเนื่องจากเปลี่ยนลายเซ็นหลังลง Windows ใหม่)* |
-| **iOS 15.0+** | build เอง (IPA unsigned) | 1.2.1 (v4) | ดู [docs/ios-build.md](docs/ios-build.md) |
+| **Android 7.0+** | [**Dropa-v5.apk**](https://github.com/jadawingga2020/dropa/releases/latest) | 1.3.0 (v5) | 56,005,345 bytes (~53.4 MB) อัปเดตทับ v4 ในแอปได้ทันที |
+| **iOS 15.0+** | build เอง (IPA unsigned) | 1.3.0 (v5) | ดู [docs/ios-build.md](docs/ios-build.md) |
 
-> ดาวน์โหลดเวอร์ชันล่าสุดได้ที่หน้า **[Releases](https://github.com/jadawingga2020/dropa/releases/latest)** — เวอร์ชันก่อนหน้า `Dropa-v3.apk` (1.2.0), `Dropa-v2.apk` (1.1.0) และ `Dropa-v1.apk` (1.0.0) ยังคงอยู่ในแท็ก `v3`, `v2` และ `v1`
+> ดาวน์โหลดเวอร์ชันล่าสุดได้ที่หน้า **[Releases](https://github.com/jadawingga2020/dropa/releases/latest)** — เวอร์ชันก่อนหน้า `Dropa-v4.apk` (1.2.1), `Dropa-v3.apk` (1.2.0), `Dropa-v2.apk` (1.1.0) และ `Dropa-v1.apk` (1.0.0) ยังคงอยู่ในแท็ก `v4`, `v3`, `v2` และ `v1`
 
 ### ติดตั้งบน Android
 
@@ -153,13 +153,13 @@ DROPA/
 │  ├─ recipes/dropa_recipes.json
 │  ├─ icon/                     # ไอคอนแอป
 │  └─ reference/                # ภาพอ้างอิงเดิม (สำหรับประวัติ ไม่ได้ bundle เข้าแอป)
-├─ test/                        # 195 tests (BLE, real brew engine, recipes, UI v3, studio scene, themes, updates)
+├─ test/                        # 205 tests (BLE, real brew engine, recipes, journal & JPG share, UI v3, themes, updates)
 ├─ android/                     # Android project (MainActivity.kt + FileProvider)
 ├─ ios/                         # iOS project (Swift Package Manager, bundle com.dropa.dropa)
 ├─ docs/                        # เอกสารออกแบบ, BLE protocol, updates, releases, ios-build
 ├─ codemagic.yaml               # CI workflow: ios-unsigned / ios-release
 ├─ PROJECT_AUDIT.md             # บันทึกการตัดสินใจและประวัติการพัฒนา
-├─ pubspec.yaml                 # version: 1.2.1+4
+├─ pubspec.yaml                 # version: 1.3.0+5
 └─ README.md
 ```
 
@@ -178,7 +178,7 @@ flutter build apk --release
 
 - **Android:** ต้องมี JDK 17+ และ Android SDK (compileSdk 37) — ไฟล์ APK จะอยู่ที่ `build/app/outputs/flutter-apk/app-release.apk`
 - **iOS:** ต้องใช้ macOS + Xcode หรือ build ผ่าน Codemagic workflow `ios-unsigned` (ดู [docs/ios-build.md](docs/ios-build.md))
-- **เวอร์ชัน:** แก้ที่ `pubspec.yaml` (ปัจจุบัน `version: 1.2.1+4`) — ต้องเพิ่มเลข build หลัง `+` ทุกครั้งที่ออกรีลีสใหม่
+- **เวอร์ชัน:** แก้ที่ `pubspec.yaml` (ปัจจุบัน `version: 1.3.0+5`) — ต้องเพิ่มเลข build หลัง `+` ทุกครั้งที่ออกรีลีสใหม่
 - **อัปเดตผ่านอินเทอร์เน็ต:** ขั้นตอนออกรีลีสและข้อควรระวังเรื่องลายเซ็นอยู่ใน [docs/updates.md](docs/updates.md)
 
 ---
@@ -195,22 +195,24 @@ DROPA ตรวจเวอร์ชันใหม่จาก GitHub Releases 
 
 | Build | Version | สรุป |
 | --- | --- | --- |
-| **v4** | **1.2.1** | **ลดดีเลย์ตัวเลขน้ำหนักตาชั่ง Bluetooth และเพิ่มความลื่นหน้าชง** — ขอ Android BLE `highPerformance` connection priority แบบ best-effort หลัง subscribe `FFB0/FFB2`, ผูก listener ก่อนเปิด CCCD, ตัดการอัปเดต UI ซ้ำ 2 รอบต่อ packet, แยก layer เกจ/ระดับน้ำ (60/120 fps) ออกจากตัวเลข/จอ OLED เพื่อลดการ layout ข้อความซ้ำ, ถอด `MaskFilter.blur` ออกจากโหมดสตูดิโอสมจริง, ปรับ `_kVisualSmoothTauSeconds` เป็น `0.022`, และเพิ่มสถิติความถี่รับแพ็กเก็ต (`packetsPerSecond` / `lastPacketIntervalMs` / `maxPacketIntervalMs`) ในหน้าข้อมูลสำหรับนักพัฒนา — **ทดสอบจริงบน Samsung SM_S928B + `MY_SCALE` แล้วผ่าน** *(ต้องถอน v1–v3 ก่อนลง v4 ครั้งเดียวเนื่องจากเปลี่ยน debug keystore)* |
+| **v5** | **1.3.0** | **สมุดบันทึกกาแฟโฉมใหม่ & แชร์การ์ดสูตรชงเป็นไฟล์ JPG** — เพิ่มไอคอนอุปกรณ์ชงลายเส้น 16 แบบพร้อมหน้าค้นหา (`BrewMethod` / `BrewMethodIcon`), กราฟเรดาร์รสชาติ 5 แกน (กลิ่นหอม/หวาน/เปรี้ยว/ขม/บอดี้), ข้อมูลเมล็ดกาแฟ (โรงคั่ว/Origin/Process/ระดับคั่ว/ราคาต่อกรัม/Cupping/Taste notes) และอุปกรณ์/เบอร์บด (จำค่าล่าสุด), คะแนนรวม 1–10 ควบคู่คำแนะนำทีละอย่าง, รวมบันทึกบลูทูธ/มีตาชั่ง/ค่าประมาณพร้อมค้นหาและกรอง, แก้ไขบันทึกย้อนหลัง และสร้าง/แชร์ **การ์ดสูตรชงไฟล์ `.jpg` คุณภาพสูง** (3 สไตล์: สตูดิโอดำ/กระดาษครีม/มินิมอลขาว + เปิด-ปิดข้อมูลแต่ละส่วนได้) — อัปเดตทับ v4 ในแอปได้ทันที |
+| v4 | 1.2.1 | **ลดดีเลย์ตัวเลขน้ำหนักตาชั่ง Bluetooth และเพิ่มความลื่นหน้าชง** — ขอ Android BLE `highPerformance` connection priority แบบ best-effort หลัง subscribe `FFB0/FFB2`, ผูก listener ก่อนเปิด CCCD, ตัดการอัปเดต UI ซ้ำ 2 รอบต่อ packet, แยก layer เกจ/ระดับน้ำ (60/120 fps) ออกจากตัวเลข/จอ OLED เพื่อลดการ layout ข้อความซ้ำ, ถอด `MaskFilter.blur` ออกจากโหมดสตูดิโอสมจริง, ปรับ `_kVisualSmoothTauSeconds` เป็น `0.022`, และเพิ่มสถิติความถี่รับแพ็กเก็ต (`packetsPerSecond` / `lastPacketIntervalMs` / `maxPacketIntervalMs`) ในหน้าข้อมูลสำหรับนักพัฒนา — **ทดสอบจริงบน Samsung SM_S928B + `MY_SCALE` แล้วผ่าน** *(ต้องถอน v1–v3 ก่อนลง v4 ครั้งเดียวเนื่องจากเปลี่ยน debug keystore)* |
 | v3 | 1.2.0 | **เลือกหน่วยเวลา `วินาที` / `นาที:วิ` ในหน้าแก้ไขโปรไฟล์** — เพิ่มปุ่มสลับหน่วยเวลาในส่วน "ขั้นการริน" มีผลทั้งเวลารวมและเวลาแต่ละขั้น แปลงค่าไป–กลับอัตโนมัติ แสดงค่ากำกับ (`(01:30)` / `(90 วิ)`) ตรวจวินาที `0–59` จำหน่วยที่เลือกไว้ในเครื่อง และบันทึกเป็นจำนวนเต็ม (วินาที) เหมือนเดิมโดยไม่กระทบระบบตาชั่ง/timer/ประวัติการชง |
 | v2 | 1.1.0 | **หน้าชงสตูดิโอสมจริง (Option C)** — ธีมสตูดิโอดำใช้ภาพพื้นหลังสตูดิโอถ่ายสมจริง `assets/images/brew_studio_option_c.jpg` แล้ววาดน้ำกาแฟ/สายริน/ขีดตวง/เส้นเป้า/จอ OLED ตามค่าจริงทับ; ปุ่ม **สมจริง / ดั้งเดิม** สลับหน้าชงเวกเตอร์คลาสสิกและจำค่าไว้; แตะโคมไฟเพื่อหรี่ภาพ; ธีมอื่นยังเป็นแบบดั้งเดิม; อัปเดตภาพหน้าจอและเอกสาร; ระบบอัปเดตในแอปตรวจพบ v2 (build 2) จาก v1 ได้ทันที |
 | v1 | 1.0.0 | **รีลีสแรกบน GitHub** — รวมฟีเจอร์ครบ: เลือกโหมดตาชั่ง 3 แบบ (บลูทูธ / ธรรมดา / ไม่มีตาชั่ง), หน้าชงหน้าเดียว, RealBrewEngine จับเวลาชงจริงพร้อมตรวจ Tare และจบอัตโนมัติ, ตาชั่ง Bluetooth แบบอ่านอย่างเดียว (`FFB0/FFB2` เท่านั้น, บล็อก `F000FFC0`, ต่อใหม่อัตโนมัติ), โปรไฟล์ดริป 6 สูตรจาก WBrC + โปรไฟล์ของฉัน, กราฟน้ำหนัก/โฟลว์ & แผนการริน, เสียงผู้ช่วยภาษาไทย, ธีมพื้นหลัง 10 ธีม + รูปจากคลัง + สีเอง, สมุดบันทึกในเครื่อง และ **ระบบอัปเดตในแอป** |
 
 ดูรายละเอียดทั้งหมดได้ที่ [docs/releases.md](docs/releases.md)
 
-### SHA-256 ของ APK v4
+### SHA-256 ของ APK v5
 
 ```text
-1DD3DB1A2387EB5B438BC9BE6713D4D3E8AFC215DD488B356A76411961F512A8
+4DD71532EA01C50555A8488B6495A1597678F94D926F227D52247144F44A8DE7
 ```
 
-(`Dropa-v4.apk` · 54,889,865 bytes · debug signing certificate SHA-256 `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` — keystore ใหม่หลังลง Windows ใหม่)
+(`Dropa-v5.apk` · 56,005,345 bytes · debug signing certificate SHA-256 `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` — ตรงกับ v4)
 
 APK รุ่นก่อนหน้า:
+- v4 (`Dropa-v4.apk` · 54,889,865 bytes · SHA-256 `1DD3DB1A2387EB5B438BC9BE6713D4D3E8AFC215DD488B356A76411961F512A8`) อยู่ในแท็ก `v4`
 - v3 (`Dropa-v3.apk` · 54,889,865 bytes · SHA-256 `38F090DB8DA5894089749C078634655549E6A453F0DAE528F0060E2B724BEB32`) อยู่ในแท็ก `v3`
 - v2 (`Dropa-v2.apk` · 54,775,173 bytes · SHA-256 `5C4C7DDFF1EE92DAA97878D6CFA37699B30E24904A0A170E42914F4D9949DB04`) อยู่ในแท็ก `v2`
 - v1 (`Dropa-v1.apk` · 54,516,687 bytes · SHA-256 `1E7B225A1E6469396FA97E36FFB37C6513CF37CFD6C3FF9EC7B4AD571E3E9580`) อยู่ในแท็ก `v1`

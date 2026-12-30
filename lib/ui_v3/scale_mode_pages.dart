@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../brew/scale_mode.dart';
 import '../guided/guided_brew_engine.dart';
 import '../guided/guided_log.dart';
+import '../journal/brew_journal_models.dart';
 import '../recipes/drip_recipe.dart';
+import 'brew_journal_editor_sheet.dart';
 import 'brew_v3_appearance.dart';
 import 'brew_v3_themes.dart';
 import 'brew_v3_tokens.dart';
@@ -688,15 +690,31 @@ class _EstimateInput extends StatelessWidget {
 
 /// Finish result returned by [GuidedFinishSheet].
 class GuidedFinishSheetResult {
-  const GuidedFinishSheetResult({required this.taste, required this.note});
+  const GuidedFinishSheetResult({
+    required this.taste,
+    required this.note,
+    this.rating,
+    this.brewMethodId,
+    this.equipment,
+    this.bean,
+    this.flavor,
+    this.shareAfterSave = false,
+  });
 
   final GuidedTaste? taste;
   final String note;
+  final int? rating;
+  final String? brewMethodId;
+  final BrewEquipment? equipment;
+  final BrewBeanInfo? bean;
+  final FlavorProfile? flavor;
+  final bool shareAfterSave;
 }
 
 /// Bottom sheet displayed directly over the main Brew screen when a plain-scale
-/// or no-scale brew finishes: taste rating, single adjustment advice, note and
-/// save to the existing `guided_brew_log_v1` logbook.
+/// or no-scale brew finishes: taste rating, 1–10 score, optional rich details
+/// (method icon / equipment / bean info / 5-axis flavor radar), single
+/// adjustment advice, note, save to logbook and **JPG share**.
 ///
 /// Per-step `น้อยไป/พอดี/เกิน` feedback is intentionally omitted per
 /// `docs/DROPA_ONE_SCREEN_MODE.md`.
@@ -710,6 +728,7 @@ class GuidedFinishSheet extends StatefulWidget {
     required this.noScale,
     required this.settings,
     required this.appearance,
+    this.initialMethod,
   });
 
   final String recipeName;
@@ -719,6 +738,7 @@ class GuidedFinishSheet extends StatefulWidget {
   final bool noScale;
   final GuidedSettings settings;
   final BrewV3Appearance appearance;
+  final BrewMethod? initialMethod;
 
   @override
   State<GuidedFinishSheet> createState() => _GuidedFinishSheetState();
@@ -726,12 +746,86 @@ class GuidedFinishSheet extends StatefulWidget {
 
 class _GuidedFinishSheetState extends State<GuidedFinishSheet> {
   GuidedTaste? _taste;
+  int? _rating;
+  BrewMethod _method = BrewMethod.v60;
+  BrewEquipment? _equipment;
+  BrewBeanInfo? _bean;
+  FlavorProfile _flavor = const FlavorProfile();
   final TextEditingController _noteCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _method =
+        widget.initialMethod ??
+        (widget.settings.lastBrewMethodId != null
+            ? BrewMethod.fromId(widget.settings.lastBrewMethodId)
+            : BrewMethod.inferFromDripper(widget.recipeName));
+    _equipment = widget.settings.lastEquipment;
+  }
 
   @override
   void dispose() {
     _noteCtrl.dispose();
     super.dispose();
+  }
+
+  bool get _hasExtras =>
+      (_equipment != null && _equipment!.isNotEmpty) ||
+      (_bean != null && _bean!.isNotEmpty) ||
+      _flavor.hasAny;
+
+  Future<void> _openRichEditor() async {
+    final BrewJournalEditorResult? res =
+        await showModalBottomSheet<BrewJournalEditorResult>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (BuildContext sheetContext) => BrewJournalEditorSheet(
+            title: 'เพิ่มรายละเอียดการชง',
+            subtitle:
+                '${widget.recipeName} · ${formatDripGrams(widget.doseGrams)} g · '
+                '${widget.totalWaterGrams} g · ${formatDripClock(widget.elapsedSeconds)}',
+            appearance: widget.appearance,
+            initialMethod: _method,
+            initialRating: _rating,
+            initialTaste: _taste,
+            initialFlavor: _flavor,
+            initialEquipment: _equipment,
+            initialBean: _bean,
+            initialNote: _noteCtrl.text,
+          ),
+        );
+    if (!mounted || res == null) {
+      return;
+    }
+    setState(() {
+      _method = res.brewMethod;
+      _rating = res.rating;
+      _taste = res.taste;
+      _flavor = res.flavor;
+      _equipment = res.equipment.isNotEmpty ? res.equipment : null;
+      _bean = res.bean.isNotEmpty ? res.bean : null;
+      _noteCtrl.text = res.note;
+    });
+    if (res.shareAfterSave) {
+      _popSave(share: true);
+    }
+  }
+
+  void _popSave({required bool share}) {
+    Navigator.of(context).pop(
+      GuidedFinishSheetResult(
+        taste: _taste,
+        note: _noteCtrl.text.trim(),
+        rating: _rating,
+        brewMethodId: _method.id,
+        equipment: _equipment,
+        bean: _bean,
+        flavor: _flavor.hasAny ? _flavor : null,
+        shareAfterSave: share,
+      ),
+    );
   }
 
   @override
@@ -785,7 +879,60 @@ class _GuidedFinishSheetState extends State<GuidedFinishSheet> {
                   '${formatDripClock(widget.elapsedSeconds)}',
                   style: _sans(size: 12.5, color: a.sheetSubText),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
+                Text(
+                  'คะแนนรวม (ไม่บังคับ)',
+                  style: _sans(
+                    size: 12.5,
+                    weight: FontWeight.w700,
+                    color: a.sheetText,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: <Widget>[
+                      for (int score = 1; score <= 10; score++) ...<Widget>[
+                        InkWell(
+                          key: Key('finish-score-$score'),
+                          borderRadius: BorderRadius.circular(9),
+                          onTap: () => setState(
+                            () => _rating = _rating == score ? null : score,
+                          ),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: _rating == score
+                                  ? BrewV3Colors.accent
+                                  : a.sheetButtonFill,
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(
+                                color: _rating == score
+                                    ? BrewV3Colors.accent
+                                    : a.sheetBorder,
+                              ),
+                            ),
+                            child: Text(
+                              '$score',
+                              style: _sans(
+                                size: 12.5,
+                                weight: FontWeight.w700,
+                                color: _rating == score
+                                    ? Colors.white
+                                    : a.sheetText,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Text(
                   'รสชาติเป็นอย่างไร?',
                   style: _sans(
@@ -842,7 +989,35 @@ class _GuidedFinishSheetState extends State<GuidedFinishSheet> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  key: const Key('finish-sheet-more-details'),
+                  onPressed: _openRichEditor,
+                  icon: Icon(
+                    _hasExtras ? Icons.check_circle_outline : Icons.tune_rounded,
+                    size: 18,
+                    color: a.accent,
+                  ),
+                  label: Text(
+                    _hasExtras
+                        ? 'แก้ไขเมล็ด / อุปกรณ์ / เรดาร์รส'
+                        : 'เพิ่มเมล็ด / อุปกรณ์ / เรดาร์รส',
+                    style: _sans(
+                      size: 12.5,
+                      weight: FontWeight.w700,
+                      color: a.sheetText,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: a.sheetText,
+                    side: BorderSide(color: a.sheetBorder),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 TextField(
                   key: const Key('finish-sheet-note'),
                   controller: _noteCtrl,
@@ -859,7 +1034,7 @@ class _GuidedFinishSheetState extends State<GuidedFinishSheet> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Row(
                   children: <Widget>[
                     Expanded(
@@ -877,24 +1052,42 @@ class _GuidedFinishSheetState extends State<GuidedFinishSheet> {
                         child: Text(
                           'ไม่บันทึก',
                           style: _sans(
-                            size: 13.5,
+                            size: 13,
                             weight: FontWeight.w600,
                             color: a.sheetText,
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                        key: const Key('finish-sheet-share-jpg'),
+                        onPressed: () => _popSave(share: true),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: a.accent,
+                          side: BorderSide(color: a.accent),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(
+                          'แชร์ JPG',
+                          style: _sans(
+                            size: 13,
+                            weight: FontWeight.w700,
+                            color: a.accent,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     Expanded(
                       flex: 2,
                       child: ElevatedButton(
                         key: const Key('finish-sheet-save'),
-                        onPressed: () => Navigator.of(context).pop(
-                          GuidedFinishSheetResult(
-                            taste: _taste,
-                            note: _noteCtrl.text.trim(),
-                          ),
-                        ),
+                        onPressed: () => _popSave(share: false),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: BrewV3Colors.accent,
                           foregroundColor: Colors.white,
@@ -906,7 +1099,7 @@ class _GuidedFinishSheetState extends State<GuidedFinishSheet> {
                         child: Text(
                           'บันทึกลงสมุด',
                           style: _sans(
-                            size: 14,
+                            size: 13.5,
                             weight: FontWeight.w700,
                             color: Colors.white,
                           ),

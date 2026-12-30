@@ -18,12 +18,14 @@ import '../brew/scale_mode.dart';
 import '../guided/guided_brew_engine.dart';
 import '../guided/guided_log.dart';
 import '../guided/guided_services.dart';
+import '../journal/brew_journal_models.dart';
 import '../models/brew_status.dart';
 import '../recipes/custom_profile_store.dart';
 import '../recipes/drip_recipe.dart';
 import '../state/demo_brew_controller.dart';
 import '../updates/update_controller.dart';
 import 'ble_connect_page.dart';
+import 'brew_share_card_page.dart';
 import 'brew_v3_appearance.dart';
 import 'brew_v3_background_sheet.dart';
 import 'brew_v3_background_store.dart';
@@ -598,10 +600,18 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
     } catch (_) {
       // Best-effort history persistence.
     }
+    final GuidedBrewEntry journalEntry = buildEntryFromRealBrewRecord(
+      record: record,
+      recipe: recipe,
+      settings: _guidedSettings,
+    );
+    // Persist to unified journal asynchronously so slow/unavailable storage
+    // never delays displaying the brew summary dialog.
+    unawaited(_appendRealBrewToJournal(journalEntry));
     if (!mounted) {
       return;
     }
-    await showDialog<void>(
+    final bool? openShare = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         key: const Key('brew-summary-dialog'),
@@ -621,18 +631,47 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
               const Text('หมายเหตุ: มีช่วงตาชั่งหลุดระหว่างชง'),
             ],
             const SizedBox(height: 6),
-            Text('บันทึกกราฟแล้ว (${record.samples.length} จุด)'),
+            Text('บันทึกกราฟและสมุดบันทึกแล้ว (${record.samples.length} จุด)'),
           ],
         ),
         actions: <Widget>[
           TextButton(
+            key: const Key('brew-summary-share-jpg'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('แชร์ JPG'),
+          ),
+          TextButton(
             key: const Key('brew-summary-close'),
-            onPressed: () => Navigator.of(dialogContext).pop(),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('ปิด'),
           ),
         ],
       ),
     );
+    if (!mounted || openShare != true) {
+      return;
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) => BrewShareCardPage(
+          entry: journalEntry,
+          background: _background,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _appendRealBrewToJournal(GuidedBrewEntry entry) async {
+    try {
+      final GuidedStore store = _ensureGuidedStore();
+      final List<GuidedBrewEntry> existing = await store.loadEntries();
+      await store.saveEntries(<GuidedBrewEntry>[
+        ...existing.where((GuidedBrewEntry e) => e.id != entry.id),
+        entry,
+      ]);
+    } catch (_) {
+      // Best-effort unified journal persistence.
+    }
   }
 
   void _handleRealPrimary() {
@@ -1308,6 +1347,7 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
             noScale: _scaleMode.isNoScale,
             settings: _guidedSettings,
             appearance: BrewV3Appearance.of(_background),
+            initialMethod: BrewMethod.inferFromDripper(plan.recipe.dripper),
           ),
         );
     if (!mounted || result == null) {
@@ -1327,12 +1367,38 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
         noScale: _scaleMode.isNoScale,
         taste: result.taste,
         note: result.note,
+        rating: result.rating,
+        brewMethodId: result.brewMethodId,
+        equipment: result.equipment,
+        bean: result.bean,
+        flavor: result.flavor,
       );
       await store.saveEntries(<GuidedBrewEntry>[...existing, entry]);
+      if ((result.equipment != null && result.equipment!.isNotEmpty) ||
+          result.brewMethodId != null) {
+        final GuidedSettings updatedSettings = _guidedSettings.copyWith(
+          lastEquipment: result.equipment,
+          lastBrewMethodId: result.brewMethodId,
+        );
+        if (mounted) {
+          setState(() => _guidedSettings = updatedSettings);
+        }
+        await store.saveSettings(updatedSettings);
+      }
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
           const SnackBar(content: Text('บันทึกลงสมุดแล้ว')),
         );
+        if (result.shareAfterSave) {
+          await Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (BuildContext context) => BrewShareCardPage(
+                entry: entry,
+                background: _background,
+              ),
+            ),
+          );
+        }
       }
     } catch (_) {
       // Best-effort log save.

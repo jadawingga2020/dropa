@@ -675,3 +675,22 @@ D:\DROPA
   - ลายเซ็น APK (`apksigner`): `CN=Android Debug`, SHA-256 `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` (debug keystore ใหม่หลังลง Windows ใหม่ — ผู้ใช้เดิม v1–v3 ต้องถอนก่อนติดตั้ง v4 ครั้งเดียว)
   - ทดสอบจริงบน **Samsung Galaxy S24 Ultra (`SM_S928B`) + `MY_SCALE`**: `BTA_GATTC_NOTIF_EVT` เข้าทุก `117–183 ms` (~7.5 packets/วิ) หลังตาชั่งขอปรับ `interval=48, latency=2` กลับจาก `interval=12, latency=1`; `dumpsys gfxinfo` แสดง p50 `5 ms`, GPU p95 `9 ms`; ผู้ใช้ยืนยันทดสอบผ่านแล้ว
 - **หมายเหตุ:** เครื่องที่เพิ่งลง Windows ใหม่ติดตั้งเครื่องมือใหม่ทั้งหมด (`Flutter 3.50.3`, `Dart 3.14.3`, `Android SDK 34/35/36/37`, `CMake 3.22.1`, `JDK 21`, `MinGit`, `gh`); ควรสำรอง `C:\Users\jadaw\.android\debug.keystore` ชุดนี้ไว้เพื่อให้ v5+ อัปเดตทับ v4 ได้ตลอด
+
+## 20. v5 — สมุดบันทึกกาแฟโฉมใหม่, ไอคอนอุปกรณ์ชง 16 แบบ, เรดาร์รส 5 แกน และแชร์การ์ด JPG (2026-12-30)
+
+- **ที่มา:** วิเคราะห์ภาพตัวอย่างแอปจดบันทึกกาแฟ 6 ภาพที่ผู้ใช้ส่งมา แล้วออกแบบและพัฒนาฟีเจอร์ให้ครบและดีกว่าเดิมเข้ากับธีมมืด/สว่างของ DROPA พร้อมแชร์สูตรชงออกเป็นไฟล์ **`.jpg`** แท้
+- **ไฟล์ใหม่:**
+  - `lib/journal/brew_journal_models.dart` — `BrewMethod` (16 วิธีชง + `inferFromDripper`), `BrewRoastLevel`, `kCommonCoffeeProcesses`, `FlavorProfile` (5 แกน 0–5), `BrewEquipment`, `BrewBeanInfo` (`originSummary`, `pricePerGramText`, `costForDoseText`), `sanitizeJournalText`, `safeJournalFileToken`
+  - `lib/journal/brew_card_exporter.dart` — แปลงภาพจาก `RepaintBoundary` เป็น **JPEG แท้** (`encodeRgbaToJpeg` ผ่าน isolate ด้วย `image: ^4.14.0` ที่ยกระดับเป็น direct dependency) บันทึกเฉพาะโฟลเดอร์ `brew_cards/` พร้อมชื่อไฟล์ที่ sanitize แล้วและแชร์ `image/jpeg` ผ่าน `SharePlus`
+  - `lib/ui_v3/brew_method_icons.dart` — ไอคอนลายเส้นเวกเตอร์ 16 แบบ (`BrewMethodIcon` / `BrewMethodIconPainter`) และ `BrewMethodPickerSheet` แบบกริด 3 คอลัมน์พร้อมช่องค้นหา
+  - `lib/ui_v3/flavor_radar_chart.dart` — `FlavorRadarChart` + `FlavorRadarPainter` (5 แกน: กลิ่นหอม/หวาน/เปรี้ยว/ขม/บอดี้) และ `FlavorRadarEditor` สไลเดอร์สด
+  - `lib/ui_v3/brew_share_card_page.dart` — หน้าตัวอย่าง & ส่งออกการ์ด `.jpg` (`BrewShareCardWidget` 3 สไตล์: สตูดิโอดำ/กระดาษครีม/มินิมอลขาว + สวิตช์เปิด-ปิด เมล็ด/อุปกรณ์/ขั้นตอนริน/เรดาร์รส/โน้ต)
+  - `lib/ui_v3/brew_journal_editor_sheet.dart` — ชีตบันทึก/แก้ไขไอคอนอุปกรณ์ชง, คะแนนรวม 1–10, รสชาติ, เรดาร์ 5 แกน, อุปกรณ์/เบอร์บด, ข้อมูลเมล็ดกาแฟ และโน้ต
+  - `test/journal/brew_journal_and_share_test.dart` — 10 tests (model/inference, path-traversal/sanitization, legacy JSON compatibility, JPEG magic header `FF D8 FF`, widget tests สำหรับ `BrewShareCardPage` / `GuidedLogbookPage`, และ render preview ลง `build/journal_preview/`)
+- **ไฟล์ที่แก้:** `lib/guided/guided_log.dart` (ฟิลด์เสริมแบบ backward-compatible + `buildEntryFromRealBrewRecord`), `lib/ui_v3/guided_logbook_page.dart` (ค้นหา/กรอง บลูทูธ/มีตาชั่ง/ค่าประมาณ/8+ ★, การ์ดเมล็ด/อุปกรณ์/เรดาร์, แก้ไข, แชร์ JPG), `lib/ui_v3/scale_mode_pages.dart` (`GuidedFinishSheet`: คะแนน 1–10, ปุ่มเพิ่มรายละเอียด, ปุ่มแชร์ JPG), `lib/ui_v3/brew_v3_screen.dart` (จำอุปกรณ์ล่าสุด + บันทึก real-scale brew ลงสมุดแบบ non-blocking + ปุ่มแชร์ JPG ใน `brew-summary-dialog`), `pubspec.yaml` (`image: ^4.14.0`, `version: 1.3.0+5`), เอกสาร `README.md`, `docs/releases.md`, `docs/ios-build.md`
+- **ผลตรวจความปลอดภัย / บัค / UX (2026-12-30):**
+  - สแกนโค้ด & `AndroidManifest.xml`: ไม่มี API key/secret ฝังในโค้ด, ไม่มี cleartext HTTP, `FileProvider` ตั้ง `exported="false"`, `BLUETOOTH_SCAN` มี `neverForLocation`, BLE ยังอ่านอย่างเดียว `FFB0/FFB2` และบล็อก `F000FFC0`
+  - แก้จุดที่พบระหว่างตรวจ: (1) ย้ายการบันทึกสมุดหลังชงบลูทูธเป็น `unawaited` ไม่บล็อก dialog สรุปผล, (2) ป้องกัน path traversal ในชื่อไฟล์ JPG และ sanitize/cap ข้อความ JSON, (3) ลดความเข้มลายน้ำ V60 และขยับระยะป้ายข้อความแกนเรดาร์ซ้าย–ขวาให้โปร่งสวย
+  - `flutter analyze` → **No issues found!**
+  - `flutter test --timeout 120s` → **205 passed**
+  - `flutter build apk --release` → **`D:\DROPA\Dropa-v5.apk`** (`56,005,345` bytes, SHA-256 `4DD71532EA01C50555A8488B6495A1597678F94D926F227D52247144F44A8DE7`), ลายเซ็น `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` (**ตรงกับ v4** — อัปเดตในแอปได้ทันที)
