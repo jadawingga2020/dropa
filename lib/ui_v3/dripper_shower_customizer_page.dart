@@ -305,7 +305,7 @@ class _DripperShowerCustomizerPageState
       child: Column(
         children: <Widget>[
           SizedBox(
-            height: 228,
+            height: 244,
             child: Stack(
               fit: StackFit.expand,
               children: <Widget>[
@@ -1225,16 +1225,33 @@ class _LampangColorwayTile extends StatelessWidget {
           child: Column(
             children: <Widget>[
               SizedBox(
-                height: 58,
-                child: Image.asset(
-                  angle == GearPreviewAngle.top
-                      ? colorway.dripperTopAsset
-                      : colorway.dripperSideAsset,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.medium,
-                  errorBuilder: (_, _, _) => Icon(
-                    Icons.coffee_rounded,
-                    color: colorway.accentColor,
+                height: 70,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: ColoredBox(
+                    color: colorway == LampangRoosterColorway.blackGold &&
+                            angle != GearPreviewAngle.top
+                        ? const Color(0xFF060608)
+                        : Colors.transparent,
+                    child: Padding(
+                      padding: EdgeInsets.all(
+                        colorway == LampangRoosterColorway.blackGold &&
+                                angle != GearPreviewAngle.top
+                            ? 2
+                            : 0,
+                      ),
+                      child: Image.asset(
+                        angle == GearPreviewAngle.top
+                            ? colorway.dripperTopAsset
+                            : colorway.assembledSideAsset,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.medium,
+                        errorBuilder: (_, _, _) => Icon(
+                          Icons.coffee_rounded,
+                          color: colorway.accentColor,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

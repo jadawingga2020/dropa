@@ -251,25 +251,40 @@ class GearLivePreviewStage extends StatelessWidget {
     // photograph (carafe + real dark-walnut collar ring + dripper nested flush,
     // plus the 2 matching tasting cups for Black Gold) — zero fake stacking!
     if (config.isLampangEdition) {
+      final bool isBlack =
+          config.lampangColorway == LampangRoosterColorway.blackGold;
       return LayoutBuilder(
         builder: (BuildContext context, BoxConstraints box) {
-          final double imgTop = showShower ? 34.0 : 8.0;
-          final double imgHeight = box.maxHeight - imgTop - 6.0;
+          final double imgTop = showShower ? 42.0 : 18.0;
+          final double imgHeight = box.maxHeight - imgTop - 10.0;
           final double cx = box.maxWidth / 2;
           final double showerH = 20.0;
-          final double showerTop = 6.0 + (1.0 - heightNorm) * 14.0;
+          final double showerTop = 10.0 + (1.0 - heightNorm) * 14.0;
           return Stack(
             fit: StackFit.expand,
             children: <Widget>[
-              // Subtle dark studio spotlight backing for seamless blending.
-              const DecoratedBox(
+              // Match pure dark studio backdrop for Black Gold so no edge
+              // rectangle ever appears around the velvet charcoal ceramic set.
+              DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Color(0xFF070709),
+                  gradient: isBlack
+                      ? null
+                      : const RadialGradient(
+                          center: Alignment(0, 0.08),
+                          radius: 0.78,
+                          colors: <Color>[
+                            Color(0xFF23170F),
+                            Color(0xFF0A0909),
+                            Color(0xFF060608),
+                          ],
+                          stops: <double>[0.0, 0.55, 1.0],
+                        ),
+                  color: isBlack ? const Color(0xFF060608) : null,
                 ),
               ),
               Positioned(
-                left: 16,
-                right: 16,
+                left: 18,
+                right: 18,
                 top: imgTop,
                 height: imgHeight,
                 child: Image.asset(
@@ -394,7 +409,7 @@ class GearLivePreviewStage extends StatelessWidget {
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),
                     )
                   : CustomPaint(
-                      painter: _PreviewGlassServerPainter(
+                      painter: PreviewGlassServerPainter(
                         appearance: appearance,
                         phase: phase,
                         flowSpeed: flow.estimatedFlowMlPerSec,
@@ -1518,16 +1533,22 @@ class WoodenCollarStandPainter extends CustomPainter {
       oldDelegate.isLight != isLight;
 }
 
-class _PreviewGlassServerPainter extends CustomPainter {
-  const _PreviewGlassServerPainter({
+class PreviewGlassServerPainter extends CustomPainter {
+  const PreviewGlassServerPainter({
     required this.appearance,
     required this.phase,
     required this.flowSpeed,
+    this.fillFraction = 0.48,
   });
 
   final BrewV3Appearance appearance;
   final double phase;
   final double flowSpeed;
+
+  /// Normalized fill height `0.0..1.0` inside the carafe body. Defaults to
+  /// `0.48` for the customizer preview card; the main Brew screen drives it
+  /// from actual live/demo weight so empty `0.0 g` shows honestly empty.
+  final double fillFraction;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1542,20 +1563,27 @@ class _PreviewGlassServerPainter extends CustomPainter {
       ..lineTo(w * 0.75, h * 0.08)
       ..close();
 
-    // Amber brewed coffee inside carafe.
-    canvas.save();
-    canvas.clipPath(body);
-    final double liqY = h * 0.56 + math.sin(phase * math.pi * 2) * 1.4;
-    canvas.drawRect(
-      Rect.fromLTRB(0, liqY, w, h),
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[Color(0xFFB55D26), Color(0xFF421A07)],
-        ).createShader(Rect.fromLTRB(0, liqY, w, h)),
-    );
-    canvas.restore();
+    // Amber brewed coffee inside carafe (skipped when empty).
+    final double clampedFill = fillFraction.clamp(0.0, 0.88);
+    if (clampedFill > 0.01) {
+      canvas.save();
+      canvas.clipPath(body);
+      final double maxLiqH = h * 0.80;
+      final double baseLine = h * 0.94;
+      final double waveAmp = flowSpeed > 0.2 ? 1.4 : 0.3;
+      final double liqY =
+          baseLine - maxLiqH * clampedFill + math.sin(phase * math.pi * 2) * waveAmp;
+      canvas.drawRect(
+        Rect.fromLTRB(0, liqY, w, h),
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[Color(0xFFB55D26), Color(0xFF421A07)],
+          ).createShader(Rect.fromLTRB(0, liqY, w, h)),
+      );
+      canvas.restore();
+    }
 
     canvas.drawPath(body, Paint()..color = appearance.device.glassTint);
     canvas.drawPath(
@@ -1580,7 +1608,9 @@ class _PreviewGlassServerPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _PreviewGlassServerPainter oldDelegate) =>
+  bool shouldRepaint(covariant PreviewGlassServerPainter oldDelegate) =>
       (oldDelegate.phase - phase).abs() > 0.02 ||
+      (oldDelegate.fillFraction - fillFraction).abs() > 0.005 ||
+      (oldDelegate.flowSpeed - flowSpeed).abs() > 0.2 ||
       oldDelegate.appearance != appearance;
 }

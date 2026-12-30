@@ -219,7 +219,7 @@ void main() {
     expect(store.active, popped);
   });
 
-  testWidgets('BrewV3View renders Lampang Rooster Black Gold + shower overlay', (
+  testWidgets('BrewV3View renders all 3 Lampang studio scenes & custom dripper', (
     WidgetTester tester,
   ) async {
     final GlobalKey captureKey = GlobalKey();
@@ -227,50 +227,94 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
-    final BrewGearConfig gear = BrewGearConfig.lampang(
-      LampangRoosterColorway.blackGold,
+    for (final (LampangRoosterColorway c, bool shower, String out)
+        in <(LampangRoosterColorway, bool, String)>[
+      (LampangRoosterColorway.blackGold, false, '06_brew_scene_lampang_black.png'),
+      (LampangRoosterColorway.creamGlossy, false, '07_brew_scene_lampang_cream.png'),
+      (LampangRoosterColorway.whiteSpeckled, false, '08_brew_scene_lampang_white.png'),
+    ]) {
+      final BrewGearConfig gear = BrewGearConfig.lampang(
+        c,
+        showerEnabled: shower,
+        showerStyle: ShowerStyle.doubleRing,
+        showerHeightMm: 46,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RepaintBoundary(
+            key: captureKey,
+            child: BrewV3View(
+              state: const BrewViewState(
+                demoMode: true,
+                lightOn: true,
+                weightGrams: 185,
+                elapsed: Duration(seconds: 105),
+                flowGramsPerSecond: 3.2,
+                targetGrams: 300,
+                doseGrams: 20,
+                isBrewing: true,
+                primaryLabel: 'Stop',
+                canReset: true,
+              ),
+              phaseTurns: const AlwaysStoppedAnimation<double>(0.25),
+              useStudioPhoto: true,
+              gearConfig: gear,
+            ),
+          ),
+        ),
+      );
+      await tester.runAsync(() async {
+        final BuildContext ctx = tester.element(find.byType(BrewV3View));
+        await precacheImage(AssetImage(c.studioSceneAsset), ctx);
+      });
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.byKey(const Key('brew-scene-gear-overlay')), findsOneWidget);
+      expect(find.byKey(const Key('brew-scene-lampang-assembled')), findsOneWidget);
+      await _saveCapture(tester, captureKey, out);
+    }
+
+    // Also render a custom vector dripper (#7 Wave Pleated) on the clean empty studio scale.
+    const BrewGearConfig waveGear = BrewGearConfig(
+      dripperStyle: DripperStyle.wavePleated,
+      material: DripperMaterial.ceramic,
+      colorValue: 0xFFE8E3D8,
+      ribStyle: DripperRibStyle.wave,
+      holeType: DripperHoleType.singleLarge,
       showerEnabled: true,
       showerStyle: ShowerStyle.doubleRing,
-      showerHeightMm: 46,
     );
-
     await tester.pumpWidget(
       MaterialApp(
         home: RepaintBoundary(
           key: captureKey,
-          child: BrewV3View(
-            state: const BrewViewState(
+          child: const BrewV3View(
+            state: BrewViewState(
               demoMode: true,
               lightOn: true,
-              weightGrams: 185,
-              elapsed: Duration(seconds: 105),
-              flowGramsPerSecond: 3.2,
-              targetGrams: 300,
-              doseGrams: 20,
+              weightGrams: 120,
+              elapsed: Duration(seconds: 65),
+              flowGramsPerSecond: 2.8,
+              targetGrams: 250,
+              doseGrams: 16,
               isBrewing: true,
               primaryLabel: 'Stop',
               canReset: true,
             ),
-            phaseTurns: const AlwaysStoppedAnimation<double>(0.25),
+            phaseTurns: AlwaysStoppedAnimation<double>(0.25),
             useStudioPhoto: true,
-            gearConfig: gear,
+            gearConfig: waveGear,
           ),
         ),
       ),
     );
     await tester.runAsync(() async {
       final BuildContext ctx = tester.element(find.byType(BrewV3View));
-      await precacheImage(
-        AssetImage(gear.lampangColorway.assembledSideAsset),
-        ctx,
-      );
+      await precacheImage(const AssetImage(kBrewStudioEmptyScaleAsset), ctx);
     });
     await tester.pump(const Duration(milliseconds: 250));
-
-    expect(find.byKey(const Key('brew-scene-gear-overlay')), findsOneWidget);
-    expect(find.byKey(const Key('brew-scene-lampang-assembled')), findsOneWidget);
+    expect(find.byKey(const Key('brew-scene-custom-dripper')), findsOneWidget);
     expect(find.byKey(const Key('brew-scene-custom-shower')), findsOneWidget);
-    await _saveCapture(tester, captureKey, '06_brew_scene_lampang_black.png');
+    await _saveCapture(tester, captureKey, '09_brew_scene_custom_wave.png');
   });
 
   testWidgets('GuidedLogbookPage persists and shows brewGear card', (

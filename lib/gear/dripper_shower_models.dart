@@ -8,6 +8,12 @@ import '../journal/brew_journal_models.dart' show sanitizeJournalText;
 /// Default label explicitly required on screen wherever simulated flow is shown.
 const String kSimulatedFlowDisclaimer = 'ความเร็วไหลเป็นค่าจำลอง';
 
+/// Clean empty matte-black digital scale studio photo (`864x1080`, 4:5)
+/// matching `assets/images/brew_studio_option_c.jpg` so custom vector drippers
+/// and wooden collars sit cleanly on the scale with zero old glass V60 behind.
+const String kBrewStudioEmptyScaleAsset =
+    'assets/images/gear/brew_studio_empty_scale.jpg';
+
 /// Colorways for the Special Edition "กาไก่ลำปาง" ceramic dripper set.
 enum LampangRoosterColorway {
   whiteSpeckled(
@@ -22,6 +28,7 @@ enum LampangRoosterColorway {
     dripperTopAsset: 'assets/images/gear/lampang_white_dripper_top.png',
     serverAsset: 'assets/images/gear/lampang_white_server.png',
     assembledSideAsset: 'assets/images/gear/lampang_white_assembled.png',
+    studioSceneAsset: 'assets/images/gear/brew_studio_lampang_white.jpg',
     cupAsset: null,
   ),
   creamGlossy(
@@ -36,6 +43,7 @@ enum LampangRoosterColorway {
     dripperTopAsset: 'assets/images/gear/lampang_cream_dripper_top.png',
     serverAsset: 'assets/images/gear/lampang_cream_server.png',
     assembledSideAsset: 'assets/images/gear/lampang_cream_assembled.png',
+    studioSceneAsset: 'assets/images/gear/brew_studio_lampang_cream.jpg',
     cupAsset: null,
   ),
   blackGold(
@@ -50,6 +58,7 @@ enum LampangRoosterColorway {
     dripperTopAsset: 'assets/images/gear/lampang_black_dripper_top.png',
     serverAsset: 'assets/images/gear/lampang_black_server.png',
     assembledSideAsset: 'assets/images/gear/lampang_black_assembled.png',
+    studioSceneAsset: 'assets/images/gear/brew_studio_lampang_black.jpg',
     cupAsset: 'assets/images/gear/lampang_black_cup.png',
   );
 
@@ -65,6 +74,7 @@ enum LampangRoosterColorway {
     required this.dripperTopAsset,
     required this.serverAsset,
     required this.assembledSideAsset,
+    required this.studioSceneAsset,
     required this.cupAsset,
   });
 
@@ -83,6 +93,11 @@ enum LampangRoosterColorway {
   /// (carafe + dark-walnut wooden collar ring + conical dripper nested flush,
   /// plus the 2 matching tasting cups for Black Gold).
   final String assembledSideAsset;
+
+  /// Full-bleed `864x1080` (4:5) studio Brew background photograph matching
+  /// `brew_studio_option_c.jpg`'s exact stone table, warm amber glow, and
+  /// blank matte-black digital scale position (zero seams or overlays).
+  final String studioSceneAsset;
   final String? cupAsset;
 
   static LampangRoosterColorway fromId(String? id) {

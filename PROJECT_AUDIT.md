@@ -735,3 +735,21 @@ D:\DROPA
   - `flutter analyze --no-pub` → **No issues found!**
   - `flutter test --no-pub --timeout 120s` → **214 passed**
   - `flutter build apk --release --no-pub` → **`D:\DROPA\Dropa-v7.apk`** (`60,071,063` bytes, SHA-256 `705C69909ED52194978193F26771D2F1F3A78854BA9B0730BEC451E397DDC4E9`), ลายเซ็น `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` (**ตรงกับ v4, v5 และ v6** — อัปเดตในแอปได้ทันที)
+
+## 23. v8 — แก้บัคกรอบดำ/แก้ว V60 เก่าซ้อนด้านหลัง + ฉากหลังสตูดิโอ 4:5 แท้ครบทุกชุด (2026-12-30)
+
+- **บัคที่พบจากภาพและวีดีโอผู้ใช้จริง (v7):**
+  1. ในโหมด "สมจริง" บนหน้าชงหลัก มีกรอบสี่เหลี่ยมสีดำทับพื้นโต๊ะหินและเห็นแก้ว V60 / กระดาษกรองขาว / เสาเหล็กเก่าโผล่ซ้อนด้านหลัง (เพราะยังใช้ `brew_studio_option_c.jpg` แล้วแปะ radial gradient สีดำบัง)
+  2. การ์ดย่อย 3 สีในกล่องรุ่นพิเศษยังแสดงภาพจานฐานเดิมแทนชุดประกอบห่วงไม้ และขอบภาพสีดำด้านมีรอยสี่เหลี่ยมจาง ๆ
+  3. ระดับน้ำกาแฟในเหยือกแก้วโหมดดริปเปอร์ 10 แบบบนหน้าชงหลักยังไม่ผูกกับน้ำหนักจริง (`0.0 g`)
+- **การแก้ไข:**
+  - เพิ่มฉากหลังสตูดิโอ `864×1080` (4:5) เฉพาะชุดที่จัดขอบโต๊ะหินตรง `brew_studio_option_c.jpg` (`horizon=840`) 4 ภาพภายใต้ `assets/images/gear/`: `brew_studio_lampang_black.jpg`, `brew_studio_lampang_cream.jpg`, `brew_studio_lampang_white.jpg`, `brew_studio_empty_scale.jpg`
+  - `lib/gear/dripper_shower_models.dart` — เพิ่ม `kBrewStudioEmptyScaleAsset` และ `LampangRoosterColorway.studioSceneAsset`
+  - `lib/ui_v3/brew_v3_view.dart` — สลับภาพพื้นหลังสตูดิโอจริงตามชุดที่เลือก (ตัดกรอบดำทิ้ง 100%), ผูก `PreviewGlassServerPainter.fillFraction` กับน้ำหนักจริง (`liveState` + null-safe `targetGrams`)
+  - `lib/ui_v3/dripper_shower_customizer_page.dart` & `lib/ui_v3/dripper_shower_painters.dart` — การ์ดย่อย 3 สีใช้ `assembledSideAsset` พร้อม `ClipRRect`, ใช้พื้น `#060608` ไร้ขอบเหลี่ยมรอบภาพสีดำด้าน และเพิ่มระยะหายใจด้านบนของพรีวิว
+  - `test/gear/dripper_shower_ui_test.dart` — เรนเดอร์ตรวจครบทั้ง 3 สีรุ่นพิเศษ + ดริปเปอร์ #7 บนตาชั่งสตูดิโอว่างจริง (`06`–`09`)
+  - `pubspec.yaml` — bump `version: 1.4.1+8`
+- **ผลตรวจ (2026-12-30):**
+  - `flutter analyze --no-pub` → **No issues found!**
+  - `flutter test --no-pub --timeout 120s` → **214 passed**
+  - `flutter build apk --release --no-pub` → **`D:\DROPA\Dropa-v8.apk`** (`60,532,809` bytes, SHA-256 `257C0867C6B71966D9FB96B120D611E18C60BD97A2C15B9CBB5B187CDCF83375`), ลายเซ็น `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` (**ตรงกับ v4–v7** — อัปเดตในแอปได้ทันที)
