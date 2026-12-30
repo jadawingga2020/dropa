@@ -463,7 +463,7 @@ class _ScaleModeSheetState extends State<ScaleModeSheet> {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 6),
                   leading: Icon(Icons.coffee_maker_outlined, color: a.accent),
                   title: Text(
-                    'ปรับแต่งดริปเปอร์และชาวเวอร์',
+                    'ดริปเปอร์และเหยือกดริปกาแฟ',
                     style: _sans(
                       size: 14.5,
                       weight: FontWeight.w700,
@@ -472,7 +472,7 @@ class _ScaleModeSheetState extends State<ScaleModeSheet> {
                   ),
                   subtitle: Text(
                     widget.activeGearSummary ??
-                        'รุ่นพิเศษกาไก่ลำปาง · ดริปเปอร์ 10 แบบ · ชาวเวอร์ 10 แบบ',
+                        'รุ่นพิเศษกาไก่ลำปาง 3 แบบ · แบบใส · ชุดแก้วมาตรฐาน',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: _sans(size: 11.5, color: a.sheetSubText),

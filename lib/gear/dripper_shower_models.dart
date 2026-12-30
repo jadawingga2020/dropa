@@ -14,6 +14,16 @@ const String kSimulatedFlowDisclaimer = 'ความเร็วไหลเป
 const String kBrewStudioEmptyScaleAsset =
     'assets/images/gear/brew_studio_empty_scale.jpg';
 
+/// Clear Glass Immersion Switch Dripper + Clear Glass Range Server assets.
+const String kClearSwitchDripperSideAsset =
+    'assets/images/gear/clear_switch_dripper_side.jpg';
+const String kClearSwitchDripperTopAsset =
+    'assets/images/gear/clear_switch_dripper_top.jpg';
+const String kClearGlassServerAsset =
+    'assets/images/gear/clear_glass_server.jpg';
+const String kBrewStudioClearSwitchAsset =
+    'assets/images/gear/brew_studio_clear_switch.jpg';
+
 /// Colorways for the Special Edition "กาไก่ลำปาง" ceramic dripper set.
 enum LampangRoosterColorway {
   whiteSpeckled(
@@ -505,6 +515,7 @@ class SimulatedFlowEstimate {
 class BrewGearConfig {
   const BrewGearConfig({
     this.isLampangEdition = false,
+    this.isClearGlassEdition = false,
     this.lampangColorway = LampangRoosterColorway.creamGlossy,
     this.dripperStyle = DripperStyle.cone60Spiral,
     this.material = DripperMaterial.glass,
@@ -523,6 +534,17 @@ class BrewGearConfig {
   /// Default gear matching DROPA's classic glass conical V60 look.
   static const BrewGearConfig defaults = BrewGearConfig();
 
+  /// Convenience factory for the Clear Glass Immersion Switch dripper +
+  /// Clear Glass Range Server pair.
+  static const BrewGearConfig clearGlass = BrewGearConfig(
+    isClearGlassEdition: true,
+    isLampangEdition: false,
+    dripperStyle: DripperStyle.cone60Spiral,
+    material: DripperMaterial.glass,
+    ribStyle: DripperRibStyle.spiral,
+    holeType: DripperHoleType.singleLarge,
+  );
+
   /// Convenience factory for one of the 3 Special Edition Lampang Rooster sets.
   factory BrewGearConfig.lampang(
     LampangRoosterColorway colorway, {
@@ -533,6 +555,7 @@ class BrewGearConfig {
     double showerHeightMm = 42.0,
   }) => BrewGearConfig(
     isLampangEdition: true,
+    isClearGlassEdition: false,
     lampangColorway: colorway,
     dripperStyle: DripperStyle.cone60Spiral,
     material: DripperMaterial.ceramic,
@@ -548,6 +571,7 @@ class BrewGearConfig {
   );
 
   final bool isLampangEdition;
+  final bool isClearGlassEdition;
   final LampangRoosterColorway lampangColorway;
   final DripperStyle dripperStyle;
   final DripperMaterial material;
@@ -564,34 +588,30 @@ class BrewGearConfig {
 
   Color get color => Color(colorValue);
 
-  String get activeDripperName => isLampangEdition
-      ? 'กาไก่ลำปาง · ${lampangColorway.shortLabel}'
-      : dripperStyle.label;
+  String get activeDripperName => isClearGlassEdition
+      ? 'ดริปเปอร์แก้วใสสวิตช์'
+      : (isLampangEdition
+            ? 'กาไก่ลำปาง · ${lampangColorway.shortLabel}'
+            : dripperStyle.label);
 
   String get shortSummary {
-    final String dripper = isLampangEdition
-        ? 'กาไก่ลำปาง (${lampangColorway.shortLabel})'
-        : '${dripperStyle.shortLabel} · ${material.label}';
-    if (!showerEnabled) return dripper;
-    return '$dripper + ${showerStyle.shortLabel}';
+    if (isClearGlassEdition) {
+      return 'ชุดแก้วใส (สวิตช์ + เหยือกแก้ว)';
+    }
+    if (isLampangEdition) {
+      return 'กาไก่ลำปาง (${lampangColorway.shortLabel})';
+    }
+    return 'ชุดแก้วมาตรฐาน (V60 สตูดิโอ)';
   }
 
   String get detailSummary {
-    final List<String> parts = <String>[
-      activeDripperName,
-      if (!isLampangEdition) ...<String>[
-        material.label,
-        'ขนาด ${size.code}',
-        'ร่อง${ribStyle.label}',
-        holeType.label,
-      ] else ...<String>[
-        'เซรามิก · ร่องเกลียว',
-        if (lampangColorway.hasCups) 'เหยือก + ถ้วยเล็ก 2 ใบ' else 'เหยือกเข้าชุด',
-      ],
-      if (showerEnabled)
-        'ชาวเวอร์${showerStyle.shortLabel} ($showerHoleCount รู · ${showerHoleSizeMm.toStringAsFixed(1)} มม. · สูง ${showerHeightMm.round()} มม.)',
-    ];
-    return parts.join(' · ');
+    if (isClearGlassEdition) {
+      return 'ดริปเปอร์แก้วใสแบบสวิตช์ (ฐานซิลิโคนดำ) · เหยือกแก้วใสขีด 300/400/500';
+    }
+    if (isLampangEdition) {
+      return '$activeDripperName · เซรามิกพู่กันไทย · ห่วงรองไม้วอลนัท · เหยือกเข้าชุด';
+    }
+    return 'ดริปเปอร์แก้วใส + เหยือกแก้วสตูดิโอ (ค่าเริ่มต้น)';
   }
 
   /// Deterministic **simulated** flow-rate estimator for interactive feedback.
@@ -644,6 +664,7 @@ class BrewGearConfig {
 
   BrewGearConfig copyWith({
     bool? isLampangEdition,
+    bool? isClearGlassEdition,
     LampangRoosterColorway? lampangColorway,
     DripperStyle? dripperStyle,
     DripperMaterial? material,
@@ -661,6 +682,7 @@ class BrewGearConfig {
   }) {
     return BrewGearConfig(
       isLampangEdition: isLampangEdition ?? this.isLampangEdition,
+      isClearGlassEdition: isClearGlassEdition ?? this.isClearGlassEdition,
       lampangColorway: lampangColorway ?? this.lampangColorway,
       dripperStyle: dripperStyle ?? this.dripperStyle,
       material: material ?? this.material,
@@ -679,6 +701,7 @@ class BrewGearConfig {
 
   Map<String, Object?> toJson() => <String, Object?>{
     'isLampangEdition': isLampangEdition,
+    'isClearGlassEdition': isClearGlassEdition,
     'lampangColorway': lampangColorway.id,
     'dripperStyle': dripperStyle.id,
     'material': material.id,
@@ -724,6 +747,7 @@ class BrewGearConfig {
 
     return BrewGearConfig(
       isLampangEdition: json['isLampangEdition'] == true,
+      isClearGlassEdition: json['isClearGlassEdition'] == true,
       lampangColorway: LampangRoosterColorway.fromId(
         json['lampangColorway'] as String?,
       ),
@@ -746,6 +770,7 @@ class BrewGearConfig {
   bool operator ==(Object other) =>
       other is BrewGearConfig &&
       other.isLampangEdition == isLampangEdition &&
+      other.isClearGlassEdition == isClearGlassEdition &&
       other.lampangColorway == lampangColorway &&
       other.dripperStyle == dripperStyle &&
       other.material == material &&
@@ -763,6 +788,7 @@ class BrewGearConfig {
   @override
   int get hashCode => Object.hash(
     isLampangEdition,
+    isClearGlassEdition,
     lampangColorway,
     dripperStyle,
     material,

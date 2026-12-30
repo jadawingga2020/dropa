@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../gear/dripper_shower_models.dart';
 import '../gear/dripper_shower_store.dart';
+import 'brew_studio_painter.dart';
 import 'brew_v3_appearance.dart';
 import 'brew_v3_themes.dart';
 import 'brew_v3_tokens.dart';
@@ -22,9 +23,11 @@ TextStyle _gSans({
   height: height,
 );
 
-/// Full-screen "ปรับแต่งดริปเปอร์และชาวเวอร์" page styled with DROPA's theme
-/// tokens (`#050506` dark surface, `#FF5A1F` accent orange, `#3DDC97` numeric
-/// green, rounded cards, Thai copy, and full light-theme support).
+/// Clean, focused "ดริปเปอร์และเหยือกดริปกาแฟ" selector page:
+///  * Tab 1 (**"ดริปเปอร์"**): Special Edition กาไก่ลำปาง (3 colorways) + option
+///    to return to the standard studio glass set (zero extra 10-dripper clutter).
+///  * Tab 2 (**"เหยือกดริปกาแฟ"**): Choose from the 3 Special Edition matching
+///    coffee server carafes (ขาวด้านลายจุด / ครีมเคลือบเงาขอบแดง / ดำด้านหางทอง).
 class DripperShowerCustomizerPage extends StatefulWidget {
   const DripperShowerCustomizerPage({
     super.key,
@@ -43,24 +46,18 @@ class DripperShowerCustomizerPage extends StatefulWidget {
 }
 
 class _DripperShowerCustomizerPageState
-    extends State<DripperShowerCustomizerPage>
-    with SingleTickerProviderStateMixin {
+    extends State<DripperShowerCustomizerPage> {
   late final BrewGearStore _store;
-  late final AnimationController _animCtrl;
   late BrewGearConfig _draft;
   List<SavedGearPreset> _presets = const <SavedGearPreset>[];
-  int _activeTab = 0; // 0 = ดริปเปอร์, 1 = ชาวเวอร์
+  int _activeTab = 0; // 0 = ดริปเปอร์, 1 = เหยือกดริปกาแฟ
   GearPreviewAngle _angle = GearPreviewAngle.side;
 
   @override
   void initState() {
     super.initState();
     _store = widget.store ?? const SharedPreferencesBrewGearStore();
-    _draft = widget.initialConfig;
-    _animCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2400),
-    )..repeat();
+    _draft = widget.initialConfig.copyWith(showerEnabled: false);
     unawaited(_loadPresets());
   }
 
@@ -70,14 +67,8 @@ class _DripperShowerCustomizerPageState
     setState(() => _presets = loaded);
   }
 
-  @override
-  void dispose() {
-    _animCtrl.dispose();
-    super.dispose();
-  }
-
   void _update(BrewGearConfig next) {
-    setState(() => _draft = next);
+    setState(() => _draft = next.copyWith(showerEnabled: false));
   }
 
   void _reset() {
@@ -87,7 +78,7 @@ class _DripperShowerCustomizerPageState
   Future<void> _savePreset() async {
     final BrewV3Appearance a = BrewV3Appearance.of(widget.background);
     final TextEditingController nameCtrl = TextEditingController(
-      text: _draft.presetName ?? _draft.activeDripperName,
+      text: _draft.presetName ?? _draft.shortSummary,
     );
     final String? entered = await showDialog<String>(
       context: context,
@@ -109,7 +100,7 @@ class _DripperShowerCustomizerPageState
             autofocus: true,
             style: _gSans(size: 14, color: a.sheetText),
             decoration: InputDecoration(
-              hintText: 'ตั้งชื่อชุด เช่น กาไก่เช้าวันหยุด',
+              hintText: 'ตั้งชื่อชุด เช่น กาไก่ดำยามเช้า',
               hintStyle: _gSans(size: 13, color: a.sheetSubText),
               filled: true,
               fillColor: a.sheetButtonFill,
@@ -143,7 +134,7 @@ class _DripperShowerCustomizerPageState
               onPressed: () {
                 final String trimmed = nameCtrl.text.trim();
                 Navigator.of(ctx).pop(
-                  trimmed.isEmpty ? _draft.activeDripperName : trimmed,
+                  trimmed.isEmpty ? _draft.shortSummary : trimmed,
                 );
               },
               child: Text(
@@ -165,7 +156,7 @@ class _DripperShowerCustomizerPageState
     final SavedGearPreset preset = SavedGearPreset(
       id: 'gear_${DateTime.now().microsecondsSinceEpoch}',
       name: entered,
-      config: _draft.copyWith(presetName: entered),
+      config: _draft.copyWith(presetName: entered, showerEnabled: false),
       createdAt: DateTime.now().toUtc().toIso8601String(),
     );
     final List<SavedGearPreset> next = <SavedGearPreset>[preset, ..._presets];
@@ -173,7 +164,7 @@ class _DripperShowerCustomizerPageState
     if (!mounted) return;
     setState(() {
       _presets = next.take(kMaxSavedGearPresets).toList();
-      _draft = _draft.copyWith(presetName: entered);
+      _draft = _draft.copyWith(presetName: entered, showerEnabled: false);
     });
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -197,15 +188,15 @@ class _DripperShowerCustomizerPageState
   }
 
   Future<void> _applyAndClose() async {
-    await _store.saveActive(_draft);
+    final BrewGearConfig clean = _draft.copyWith(showerEnabled: false);
+    await _store.saveActive(clean);
     if (!mounted) return;
-    Navigator.of(context).pop(_draft);
+    Navigator.of(context).pop(clean);
   }
 
   @override
   Widget build(BuildContext context) {
     final BrewV3Appearance a = BrewV3Appearance.of(widget.background);
-    final SimulatedFlowEstimate flow = _draft.estimateSimulatedFlow();
 
     return Scaffold(
       key: const Key('gear-customizer-page'),
@@ -228,16 +219,18 @@ class _DripperShowerCustomizerPageState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
-                            _buildPreviewCard(a, flow),
+                            _buildPreviewCard(a),
                             const SizedBox(height: 12),
                             _buildTabs(a),
                             const SizedBox(height: 12),
                             if (_activeTab == 0)
-                              ..._buildDripperTab(a)
+                              _buildDripperTab(a)
                             else
-                              ..._buildShowerTab(a),
+                              _buildCarafeTab(a),
+                            const SizedBox(height: 12),
+                            _buildStandardOptionTile(a),
                             if (_presets.isNotEmpty) ...<Widget>[
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 12),
                               _buildSavedPresetsSection(a),
                             ],
                           ],
@@ -270,7 +263,7 @@ class _DripperShowerCustomizerPageState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  'ปรับแต่งดริปเปอร์และชาวเวอร์',
+                  'ดริปเปอร์และเหยือกดริปกาแฟ',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: _gSans(
@@ -280,7 +273,7 @@ class _DripperShowerCustomizerPageState
                   ),
                 ),
                 Text(
-                  'เลือกชุดที่ชอบ พรีวิวเปลี่ยนทันที เก็บไว้ในเครื่องออฟไลน์',
+                  'เลือกรุ่นพิเศษกาไก่ลำปาง แบบใส หรือชุดมาตรฐาน เก็บไว้ในเครื่องออฟไลน์',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: _gSans(size: 11, color: a.textSub),
@@ -293,7 +286,110 @@ class _DripperShowerCustomizerPageState
     );
   }
 
-  Widget _buildPreviewCard(BrewV3Appearance a, SimulatedFlowEstimate flow) {
+  Widget _buildPreviewCard(BrewV3Appearance a) {
+    final bool isLampang = _draft.isLampangEdition;
+    final bool isClearGlass = _draft.isClearGlassEdition;
+    final bool isCarafeTab = _activeTab == 1;
+    final bool showAngleToggle = (isLampang || isClearGlass) && !isCarafeTab;
+
+    Widget previewBody;
+    if (isClearGlass && isCarafeTab) {
+      previewBody = Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          const ColoredBox(color: Color(0xFF060606)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+            child: Image.asset(
+              kClearGlassServerAsset,
+              key: const Key('gear-carafe-hero-image'),
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
+        ],
+      );
+    } else if (isClearGlass) {
+      previewBody = Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          ColoredBox(
+            color: _angle == GearPreviewAngle.top
+                ? const Color(0xFF060507)
+                : const Color(0xFF080709),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+            child: Image.asset(
+              _angle == GearPreviewAngle.top
+                  ? kClearSwitchDripperTopAsset
+                  : kClearSwitchDripperSideAsset,
+              key: const Key('gear-clear-dripper-hero-image'),
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
+        ],
+      );
+    } else if (isCarafeTab && isLampang) {
+      previewBody = Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0, 0.08),
+                radius: 0.78,
+                colors: <Color>[
+                  Color(0xFF281A10),
+                  Color(0xFF0A0909),
+                  Color(0xFF060608),
+                ],
+                stops: <double>[0.0, 0.56, 1.0],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(28, 34, 28, 22),
+            child: Image.asset(
+              _draft.lampangColorway.serverAsset,
+              key: const Key('gear-carafe-hero-image'),
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
+        ],
+      );
+    } else if (isLampang) {
+      previewBody = GearLivePreviewStage(
+        config: _draft.copyWith(showerEnabled: false),
+        angle: _angle,
+        phase: 0.0,
+        appearance: a,
+        showShowerTab: false,
+      );
+    } else {
+      previewBody = Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          const ColoredBox(color: Color(0xFF060608)),
+          Image.asset(
+            kBrewStudioOptionCAsset,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
+        ],
+      );
+    }
+
     return Container(
       key: const Key('gear-live-preview-card'),
       decoration: BoxDecoration(
@@ -305,157 +401,89 @@ class _DripperShowerCustomizerPageState
       child: Column(
         children: <Widget>[
           SizedBox(
-            height: 244,
+            height: 256,
             child: Stack(
               fit: StackFit.expand,
               children: <Widget>[
-                AnimatedBuilder(
-                  animation: _animCtrl,
-                  builder: (BuildContext context, Widget? child) {
-                    return GearLivePreviewStage(
-                      config: _draft,
-                      angle: _angle,
-                      phase: _animCtrl.value,
-                      appearance: a,
-                      showShowerTab: _activeTab == 1,
-                    );
-                  },
-                ),
-                // Side / Top toggle pill.
-                Positioned(
-                  right: 10,
-                  top: 10,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: a.pillFill,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: a.pillBorder),
-                    ),
-                    padding: const EdgeInsets.all(2),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        _AngleChip(
-                          chipKey: const Key('gear-angle-side'),
-                          label: 'ด้านข้าง',
-                          selected: _angle == GearPreviewAngle.side,
-                          appearance: a,
-                          onTap: () =>
-                              setState(() => _angle = GearPreviewAngle.side),
-                        ),
-                        _AngleChip(
-                          chipKey: const Key('gear-angle-top'),
-                          label: 'ด้านบน',
-                          selected: _angle == GearPreviewAngle.top,
-                          appearance: a,
-                          onTap: () =>
-                              setState(() => _angle = GearPreviewAngle.top),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                // Special Edition badge overlay when Lampang Rooster is active.
-                if (_draft.isLampangEdition)
-                  Positioned(
+                previewBody,
+                if (isLampang)
+                  const Positioned(
                     left: 10,
                     top: 10,
                     child: _SpecialBadge(label: 'รุ่นพิเศษ'),
                   ),
-              ],
-            ),
-          ),
-          // Simulated flow readout row (green numbers + clear disclaimer).
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: a.chartBorder)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                if (showAngleToggle)
+                  Positioned(
+                    right: 10,
+                    top: 10,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: a.pillFill,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: a.pillBorder),
+                      ),
+                      padding: const EdgeInsets.all(2),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Text(
-                            _draft.activeDripperName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _gSans(
-                              size: 13.5,
-                              weight: FontWeight.w700,
-                              color: a.textPrimary,
-                            ),
+                          _AngleChip(
+                            chipKey: const Key('gear-angle-side'),
+                            label: 'ด้านข้าง',
+                            selected: _angle == GearPreviewAngle.side,
+                            appearance: a,
+                            onTap: () =>
+                                setState(() => _angle = GearPreviewAngle.side),
                           ),
-                          const SizedBox(height: 1),
-                          Text(
-                            _draft.detailSummary,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: _gSans(size: 10.5, color: a.textSub),
+                          _AngleChip(
+                            chipKey: const Key('gear-angle-top'),
+                            label: 'ด้านบน',
+                            selected: _angle == GearPreviewAngle.top,
+                            appearance: a,
+                            onTap: () =>
+                                setState(() => _angle = GearPreviewAngle.top),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: <Widget>[
-                        Text(
-                          flow.flowText,
-                          key: const Key('gear-simulated-flow-value'),
-                          style: BrewV3Typography.mono(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: BrewV3Colors.targetGreen,
-                          ),
-                        ),
-                        Text(
-                          '${flow.drainLabel} · ${flow.coverageLabel}',
-                          style: _gSans(
-                            size: 10.5,
-                            weight: FontWeight.w600,
-                            color: a.targetGreen,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: flow.normalizedSpeed,
-                    minHeight: 5,
-                    backgroundColor: a.arcTrack,
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                      BrewV3Colors.targetGreen,
-                    ),
+                  ),
+              ],
+            ),
+          ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(14, 11, 14, 12),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: a.chartBorder)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  isClearGlass
+                      ? (isCarafeTab
+                            ? 'เหยือกแก้วใส · ขีด 300/400/500 ml'
+                            : 'ดริปเปอร์แก้วใส · แบบสวิตช์')
+                      : (isLampang
+                            ? (isCarafeTab
+                                  ? 'เหยือกกาไก่ลำปาง · ${_draft.lampangColorway.label}'
+                                  : 'กาไก่ลำปาง · ${_draft.lampangColorway.label}')
+                            : 'ชุดแก้วมาตรฐาน (V60 สตูดิโอ)'),
+                  style: _gSans(
+                    size: 14,
+                    weight: FontWeight.w700,
+                    color: a.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 6),
-                Row(
-                  children: <Widget>[
-                    Icon(
-                      Icons.info_outline_rounded,
-                      size: 13,
-                      color: BrewV3Colors.accent,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      kSimulatedFlowDisclaimer,
-                      key: const Key('gear-simulated-disclaimer'),
-                      style: _gSans(
-                        size: 11,
-                        weight: FontWeight.w600,
-                        color: BrewV3Colors.accent,
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 2),
+                Text(
+                  isClearGlass
+                      ? (isCarafeTab
+                            ? 'แก้วบอโรซิลิเกตใส · ทรงคางหมูฐานกว้าง หูจับเหลี่ยมตรง'
+                            : 'แก้วใสร่องเกลียว · ฐานซิลิโคนดำด้านพร้อมก้านสวิตช์ใส')
+                      : (isLampang
+                            ? 'เซรามิกพู่กันไทย · ห่วงรองไม้วอลนัท · ไร้โลโก้และชื่อร้าน'
+                            : 'ดริปเปอร์แก้วใสพร้อมเหยือกแก้วและขาตั้งสตูดิโอดั้งเดิม'),
+                  style: _gSans(size: 11.5, color: a.textSub),
                 ),
               ],
             ),
@@ -488,12 +516,15 @@ class _DripperShowerCustomizerPageState
           const SizedBox(width: 6),
           Expanded(
             child: _SegmentTab(
-              tabKey: const Key('gear-tab-shower'),
-              label: 'ชาวเวอร์',
-              icon: Icons.shower_outlined,
+              tabKey: const Key('gear-tab-carafe'),
+              label: 'เหยือกดริปกาแฟ',
+              icon: Icons.coffee_rounded,
               selected: _activeTab == 1,
               appearance: a,
-              onTap: () => setState(() => _activeTab = 1),
+              onTap: () => setState(() {
+                _activeTab = 1;
+                _angle = GearPreviewAngle.side;
+              }),
             ),
           ),
         ],
@@ -501,439 +532,233 @@ class _DripperShowerCustomizerPageState
     );
   }
 
-  List<Widget> _buildDripperTab(BrewV3Appearance a) {
-    return <Widget>[
-      _buildLampangSpecialCard(a),
-      const SizedBox(height: 12),
-      _SectionTitle(
-        title: 'ดริปเปอร์ 10 แบบ',
-        subtitle: 'ออกแบบใหม่ทั้งหมด เลื่อนเลือกได้ทันที',
-        appearance: a,
-      ),
-      const SizedBox(height: 8),
-      SizedBox(
-        height: 132,
-        child: ListView.separated(
-          key: const Key('gear-dripper-list'),
-          scrollDirection: Axis.horizontal,
-          itemCount: DripperStyle.values.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (BuildContext context, int i) {
-            final DripperStyle style = DripperStyle.values[i];
-            final bool selected =
-                !_draft.isLampangEdition && _draft.dripperStyle == style;
-            final BrewGearConfig cardCfg = _draft.copyWith(
-              isLampangEdition: false,
-              dripperStyle: style,
-              ribStyle: style.defaultRib,
-              holeType: style.defaultHole,
-            );
-            return _GearPreviewCard(
-              cardKey: Key('gear-dripper-card-${style.id}'),
-              selected: selected,
-              appearance: a,
-              title: '${style.indexNumber}. ${style.shortLabel}',
-              subtitle: style.description,
-              preview: DripperThumbnailWidget(
-                config: cardCfg,
-                angle: _angle,
-                size: 56,
-                appearance: a,
-              ),
-              onTap: () => _update(
-                _draft.copyWith(
-                  isLampangEdition: false,
-                  dripperStyle: style,
-                  ribStyle: style.defaultRib,
-                  holeType: style.defaultHole,
-                  clearPresetName: true,
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-      const SizedBox(height: 14),
-      _buildDripperCustomizationCard(a),
-    ];
-  }
-
-  Widget _buildLampangSpecialCard(BrewV3Appearance a) {
-    return Container(
-      key: const Key('gear-lampang-card'),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: a.chartCard,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: _draft.isLampangEdition
-              ? BrewV3Colors.accent
-              : BrewV3Colors.accent.withValues(alpha: 0.48),
-          width: _draft.isLampangEdition ? 1.8 : 1.1,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
+  Widget _buildDripperTab(BrewV3Appearance a) {
+    final bool isLampang = _draft.isLampangEdition;
+    final bool isClear = _draft.isClearGlassEdition;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Container(
+          key: const Key('gear-lampang-card'),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: a.chartCard,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isLampang
+                  ? BrewV3Colors.accent
+                  : BrewV3Colors.accent.withValues(alpha: 0.42),
+              width: isLampang ? 1.8 : 1.0,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              const _SpecialBadge(label: 'รุ่นพิเศษ'),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'กาไก่ลำปาง (เซรามิกพู่กันไทย)',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _gSans(
-                    size: 14.5,
-                    weight: FontWeight.w700,
-                    color: a.textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'ทรงกรวยร่องเกลียวโค้ง ฐานจานกลม หูจับขวา ลายไก่วาดใหม่ไร้โลโก้ พร้อมเหยือกเข้าคู่',
-            style: _gSans(size: 11.2, color: a.textSub, height: 1.3),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: <Widget>[
-              for (int i = 0; i < LampangRoosterColorway.values.length; i++) ...<Widget>[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: _LampangColorwayTile(
-                    colorway: LampangRoosterColorway.values[i],
-                    selected:
-                        _draft.isLampangEdition &&
-                        _draft.lampangColorway ==
-                            LampangRoosterColorway.values[i],
-                    angle: _angle,
-                    appearance: a,
-                    onTap: () => _update(
-                      BrewGearConfig.lampang(
-                        LampangRoosterColorway.values[i],
-                        showerEnabled: _draft.showerEnabled,
-                        showerStyle: _draft.showerStyle,
-                        showerHoleCount: _draft.showerHoleCount,
-                        showerHoleSizeMm: _draft.showerHoleSizeMm,
-                        showerHeightMm: _draft.showerHeightMm,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDripperCustomizationCard(BrewV3Appearance a) {
-    final bool lockedLampang = _draft.isLampangEdition;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: a.chartCard,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: a.chartBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  'ปรับแต่งรายละเอียดดริปเปอร์',
-                  style: _gSans(
-                    size: 14,
-                    weight: FontWeight.w700,
-                    color: a.textPrimary,
-                  ),
-                ),
-              ),
-              if (lockedLampang)
-                Text(
-                  'ล็อกทรงรุ่นพิเศษ',
-                  style: _gSans(
-                    size: 10.5,
-                    weight: FontWeight.w600,
-                    color: BrewV3Colors.accent,
-                  ),
-                ),
-            ],
-          ),
-          if (lockedLampang) ...<Widget>[
-            const SizedBox(height: 4),
-            Text(
-              'รุ่นพิเศษกาไก่ลำปางใช้ผิวเคลือบและลายเฉพาะตัว — เลือกดริปเปอร์ 1–10 ด้านบนหากต้องการปรับวัสดุ สี ขนาด ร่อง และรูก้นเอง',
-              style: _gSans(size: 11, color: a.textSub, height: 1.3),
-            ),
-          ] else ...<Widget>[
-            const SizedBox(height: 12),
-            _SubLabel(label: 'วัสดุ', appearance: a),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: DripperMaterial.values
-                  .map(
-                    (DripperMaterial m) => _ChoiceChip(
-                      label: m.label,
-                      selected: _draft.material == m,
-                      appearance: a,
-                      onTap: () => _update(_draft.copyWith(material: m)),
-                    ),
-                  )
-                  .toList(),
-            ),
-            const SizedBox(height: 12),
-            _SubLabel(label: 'สี', appearance: a),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: kDripperColorSwatches
-                  .map(
-                    (Color c) => GestureDetector(
-                      onTap: () =>
-                          _update(_draft.copyWith(colorValue: c.toARGB32())),
-                      child: Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          color: c,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: _draft.colorValue == c.toARGB32()
-                                ? BrewV3Colors.accent
-                                : a.chartBorder,
-                            width: _draft.colorValue == c.toARGB32() ? 2.6 : 1.2,
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-            const SizedBox(height: 12),
-            _SubLabel(label: 'ขนาด', appearance: a),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: DripperSize.values
-                  .map(
-                    (DripperSize s) => _ChoiceChip(
-                      label: '${s.code} · ${s.label}',
-                      selected: _draft.size == s,
-                      appearance: a,
-                      onTap: () => _update(_draft.copyWith(size: s)),
-                    ),
-                  )
-                  .toList(),
-            ),
-            const SizedBox(height: 12),
-            _SubLabel(label: 'ร่องด้านใน', appearance: a),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: DripperRibStyle.values
-                  .map(
-                    (DripperRibStyle r) => _ChoiceChip(
-                      label: r.label,
-                      selected: _draft.ribStyle == r,
-                      appearance: a,
-                      onTap: () => _update(_draft.copyWith(ribStyle: r)),
-                    ),
-                  )
-                  .toList(),
-            ),
-            const SizedBox(height: 12),
-            _SubLabel(label: 'รูก้นดริปเปอร์', appearance: a),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: DripperHoleType.values
-                  .map(
-                    (DripperHoleType h) => _ChoiceChip(
-                      label: h.label,
-                      selected: _draft.holeType == h,
-                      appearance: a,
-                      onTap: () => _update(_draft.copyWith(holeType: h)),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  List<Widget> _buildShowerTab(BrewV3Appearance a) {
-    return <Widget>[
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: a.chartCard,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: a.chartBorder),
-        ),
-        child: Row(
-          children: <Widget>[
-            Icon(Icons.shower_outlined, color: BrewV3Colors.accent, size: 20),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
                 children: <Widget>[
-                  Text(
-                    'แสดงชาวเวอร์บนหน้าชงหลัก',
-                    style: _gSans(
-                      size: 13.5,
-                      weight: FontWeight.w700,
-                      color: a.textPrimary,
+                  const _SpecialBadge(label: 'รุ่นพิเศษ'),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'กาไก่ลำปาง (เซรามิกพู่กันไทย)',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _gSans(
+                        size: 14.5,
+                        weight: FontWeight.w700,
+                        color: a.textPrimary,
+                      ),
                     ),
-                  ),
-                  Text(
-                    'เปิดเพื่อซ้อนหัวชาวเวอร์เหนือดริปเปอร์ตอนชง',
-                    style: _gSans(size: 11, color: a.textSub),
                   ),
                 ],
               ),
-            ),
-            Switch(
-              key: const Key('gear-shower-enabled-switch'),
-              value: _draft.showerEnabled,
-              activeThumbColor: BrewV3Colors.accent,
-              onChanged: (bool v) => _update(_draft.copyWith(showerEnabled: v)),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 12),
-      _SectionTitle(
-        title: 'ชาวเวอร์ 10 รูปแบบ',
-        subtitle: 'แตะการ์ดเพื่อเปลี่ยนรูปแบบรูน้ำทันที',
-        appearance: a,
-      ),
-      const SizedBox(height: 8),
-      SizedBox(
-        height: 132,
-        child: ListView.separated(
-          key: const Key('gear-shower-list'),
-          scrollDirection: Axis.horizontal,
-          itemCount: ShowerStyle.values.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (BuildContext context, int i) {
-            final ShowerStyle style = ShowerStyle.values[i];
-            final bool selected = _draft.showerStyle == style;
-            return _GearPreviewCard(
-              cardKey: Key('gear-shower-card-${style.id}'),
-              selected: selected,
-              appearance: a,
-              title: '${style.indexNumber}. ${style.shortLabel}',
-              subtitle: style.description,
-              preview: AnimatedBuilder(
-                animation: _animCtrl,
-                builder: (BuildContext context, Widget? child) {
-                  return ShowerThumbnailWidget(
-                    config: _draft.copyWith(
-                      showerStyle: style,
-                      showerHoleCount: style.defaultHoleCount,
+              const SizedBox(height: 4),
+              Text(
+                'ทรงกรวยร่องเกลียวโค้ง วางแนบห่วงไม้วอลนัท ลายไก่วาดใหม่ไร้โลโก้ พร้อมเหยือกเข้าคู่',
+                style: _gSans(size: 11.2, color: a.textSub, height: 1.3),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: <Widget>[
+                  for (int i = 0; i < LampangRoosterColorway.values.length; i++) ...<Widget>[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: _LampangColorwayTile(
+                        tileKey: Key('gear-lampang-${LampangRoosterColorway.values[i].id}'),
+                        colorway: LampangRoosterColorway.values[i],
+                        selected:
+                            isLampang &&
+                            _draft.lampangColorway ==
+                                LampangRoosterColorway.values[i],
+                        angle: _angle,
+                        isCarafeOnly: false,
+                        appearance: a,
+                        onTap: () => _update(
+                          BrewGearConfig.lampang(LampangRoosterColorway.values[i]),
+                        ),
+                      ),
                     ),
-                    angle: GearPreviewAngle.top,
-                    size: 54,
-                    phase: _animCtrl.value,
-                    appearance: a,
-                  );
-                },
+                  ],
+                ],
               ),
-              onTap: () => _update(
-                _draft.copyWith(
-                  showerEnabled: true,
-                  showerStyle: style,
-                  showerHoleCount: style.defaultHoleCount,
-                  clearPresetName: true,
-                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        _ClearGlassOptionCard(
+          cardKey: const Key('gear-dripper-clear-glass'),
+          assetPath: _angle == GearPreviewAngle.top
+              ? kClearSwitchDripperTopAsset
+              : kClearSwitchDripperSideAsset,
+          title: 'แบบใส · แก้วใสสวิตช์',
+          subtitle: 'แก้วบอโรซิลิเกตร่องเกลียว ฐานซิลิโคนดำพร้อมก้านสวิตช์ใส (คู่เหยือกแก้วใส)',
+          selected: isClear,
+          appearance: a,
+          onTap: () => _update(BrewGearConfig.clearGlass),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCarafeTab(BrewV3Appearance a) {
+    final bool isLampang = _draft.isLampangEdition;
+    final bool isClear = _draft.isClearGlassEdition;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Container(
+          key: const Key('gear-carafe-card'),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: a.chartCard,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isLampang
+                  ? BrewV3Colors.accent
+                  : BrewV3Colors.accent.withValues(alpha: 0.42),
+              width: isLampang ? 1.8 : 1.0,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  const _SpecialBadge(label: 'รุ่นพิเศษ'),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'เหยือกดริปกาแฟ กาไก่ลำปาง (3 แบบ)',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _gSans(
+                        size: 14.5,
+                        weight: FontWeight.w700,
+                        color: a.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            );
-          },
+              const SizedBox(height: 4),
+              Text(
+                'เลือกเหยือกดริปกาแฟลายที่ชอบ ระบบจะสลับคู่สีดริปเปอร์และหน้าชงหลักให้เข้าชุดกันทันที',
+                style: _gSans(size: 11.2, color: a.textSub, height: 1.3),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: <Widget>[
+                  for (int i = 0; i < LampangRoosterColorway.values.length; i++) ...<Widget>[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: _LampangColorwayTile(
+                        tileKey: Key('gear-carafe-${LampangRoosterColorway.values[i].id}'),
+                        colorway: LampangRoosterColorway.values[i],
+                        selected:
+                            isLampang &&
+                            _draft.lampangColorway ==
+                                LampangRoosterColorway.values[i],
+                        angle: GearPreviewAngle.side,
+                        isCarafeOnly: true,
+                        appearance: a,
+                        onTap: () => _update(
+                          BrewGearConfig.lampang(LampangRoosterColorway.values[i]),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        _ClearGlassOptionCard(
+          cardKey: const Key('gear-carafe-clear-glass'),
+          assetPath: kClearGlassServerAsset,
+          title: 'แบบใส · เหยือกแก้วใส',
+          subtitle: 'แก้วบอโรซิลิเกตทรงคางหมูฐานกว้าง หูจับเหลี่ยมตรง ขีด 300/400/500 ml',
+          selected: isClear,
+          appearance: a,
+          onTap: () => _update(BrewGearConfig.clearGlass),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStandardOptionTile(BrewV3Appearance a) {
+    final bool selected =
+        !_draft.isLampangEdition && !_draft.isClearGlassEdition;
+    return Material(
+      animationDuration: const Duration(milliseconds: 120),
+      color: selected
+          ? BrewV3Colors.accent.withValues(alpha: 0.14)
+          : a.chartCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: selected ? BrewV3Colors.accent : a.chartBorder,
+          width: selected ? 1.6 : 1.0,
         ),
       ),
-      const SizedBox(height: 14),
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: a.chartCard,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: a.chartBorder),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              'ปรับละเอียดหัวชาวเวอร์',
-              style: _gSans(
-                size: 14,
-                weight: FontWeight.w700,
-                color: a.textPrimary,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: const Key('gear-select-standard'),
+        onTap: _reset,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          child: Row(
+            children: <Widget>[
+              Icon(
+                selected ? Icons.check_circle_rounded : Icons.circle_outlined,
+                color: selected ? BrewV3Colors.accent : a.textSub,
+                size: 20,
               ),
-            ),
-            const SizedBox(height: 10),
-            _SliderRow(
-              sliderKey: const Key('gear-shower-holes-slider'),
-              label: 'จำนวนรู',
-              valueLabel: '${_draft.showerHoleCount} รู',
-              value: _draft.showerHoleCount.toDouble(),
-              min: 1,
-              max: 40,
-              divisions: 39,
-              appearance: a,
-              onChanged: (double v) => _update(
-                _draft.copyWith(
-                  showerEnabled: true,
-                  showerHoleCount: v.round(),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'ใช้ชุดแก้วมาตรฐาน (V60 สตูดิโอ)',
+                      style: _gSans(
+                        size: 13.5,
+                        weight: FontWeight.w700,
+                        color: a.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      'กลับไปใช้ดริปเปอร์แก้วใสและเหยือกแก้วดั้งเดิม',
+                      style: _gSans(size: 11, color: a.textSub),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            _SliderRow(
-              sliderKey: const Key('gear-shower-size-slider'),
-              label: 'ขนาดรู',
-              valueLabel: '${_draft.showerHoleSizeMm.toStringAsFixed(1)} มม.',
-              value: _draft.showerHoleSizeMm,
-              min: 0.6,
-              max: 3.5,
-              divisions: 29,
-              appearance: a,
-              onChanged: (double v) => _update(
-                _draft.copyWith(showerEnabled: true, showerHoleSizeMm: v),
-              ),
-            ),
-            _SliderRow(
-              sliderKey: const Key('gear-shower-height-slider'),
-              label: 'ความสูงเหนือดริปเปอร์',
-              valueLabel: '${_draft.showerHeightMm.round()} มม.',
-              value: _draft.showerHeightMm,
-              min: 15,
-              max: 85,
-              divisions: 70,
-              appearance: a,
-              onChanged: (double v) => _update(
-                _draft.copyWith(showerEnabled: true, showerHeightMm: v),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ];
+    );
   }
 
   Widget _buildSavedPresetsSection(BrewV3Appearance a) {
@@ -1155,6 +980,7 @@ class _SegmentTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
+      animationDuration: const Duration(milliseconds: 120),
       color: selected ? BrewV3Colors.accent : Colors.transparent,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
@@ -1172,13 +998,117 @@ class _SegmentTab extends StatelessWidget {
                 color: selected ? Colors.white : appearance.textSub,
               ),
               const SizedBox(width: 6),
-              Text(
-                label,
-                style: _gSans(
-                  size: 13.5,
-                  weight: FontWeight.w700,
-                  color: selected ? Colors.white : appearance.textSub,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _gSans(
+                    size: 13,
+                    weight: FontWeight.w700,
+                    color: selected ? Colors.white : appearance.textSub,
+                  ),
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ClearGlassOptionCard extends StatelessWidget {
+  const _ClearGlassOptionCard({
+    required this.cardKey,
+    required this.assetPath,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.appearance,
+    required this.onTap,
+  });
+
+  final Key cardKey;
+  final String assetPath;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final BrewV3Appearance appearance;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      animationDuration: const Duration(milliseconds: 120),
+      color: selected
+          ? BrewV3Colors.accent.withValues(alpha: 0.14)
+          : appearance.chartCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: selected ? BrewV3Colors.accent : appearance.chartBorder,
+          width: selected ? 1.8 : 1.0,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: cardKey,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+          child: Row(
+            children: <Widget>[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: ColoredBox(
+                  color: const Color(0xFF000000),
+                  child: SizedBox(
+                    width: 68,
+                    height: 68,
+                    child: Image.asset(
+                      assetPath,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.medium,
+                      gaplessPlayback: true,
+                      errorBuilder: (_, _, _) => Icon(
+                        Icons.coffee_rounded,
+                        color: appearance.textSub,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      style: _gSans(
+                        size: 14,
+                        weight: FontWeight.w700,
+                        color: appearance.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: _gSans(
+                        size: 11.2,
+                        color: appearance.textSub,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                selected ? Icons.check_circle_rounded : Icons.circle_outlined,
+                color: selected ? BrewV3Colors.accent : appearance.textSub,
+                size: 22,
               ),
             ],
           ),
@@ -1190,22 +1120,37 @@ class _SegmentTab extends StatelessWidget {
 
 class _LampangColorwayTile extends StatelessWidget {
   const _LampangColorwayTile({
+    required this.tileKey,
     required this.colorway,
     required this.selected,
     required this.angle,
+    required this.isCarafeOnly,
     required this.appearance,
     required this.onTap,
   });
 
+  final Key tileKey;
   final LampangRoosterColorway colorway;
   final bool selected;
   final GearPreviewAngle angle;
+  final bool isCarafeOnly;
   final BrewV3Appearance appearance;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final String assetPath = isCarafeOnly
+        ? colorway.serverAsset
+        : (angle == GearPreviewAngle.top
+              ? colorway.dripperTopAsset
+              : colorway.assembledSideAsset);
+    final bool darkFrame =
+        !isCarafeOnly &&
+        colorway == LampangRoosterColorway.blackGold &&
+        angle != GearPreviewAngle.top;
+
     return Material(
+      animationDuration: const Duration(milliseconds: 120),
       color: selected
           ? BrewV3Colors.accent.withValues(alpha: 0.14)
           : appearance.sheetButtonFill,
@@ -1218,32 +1163,24 @@ class _LampangColorwayTile extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        key: Key('gear-lampang-${colorway.id}'),
+        key: tileKey,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(6, 8, 6, 8),
           child: Column(
             children: <Widget>[
               SizedBox(
-                height: 70,
+                height: 76,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: ColoredBox(
-                    color: colorway == LampangRoosterColorway.blackGold &&
-                            angle != GearPreviewAngle.top
+                    color: darkFrame
                         ? const Color(0xFF060608)
                         : Colors.transparent,
                     child: Padding(
-                      padding: EdgeInsets.all(
-                        colorway == LampangRoosterColorway.blackGold &&
-                                angle != GearPreviewAngle.top
-                            ? 2
-                            : 0,
-                      ),
+                      padding: EdgeInsets.all(darkFrame ? 2 : 0),
                       child: Image.asset(
-                        angle == GearPreviewAngle.top
-                            ? colorway.dripperTopAsset
-                            : colorway.assembledSideAsset,
+                        assetPath,
                         fit: BoxFit.contain,
                         filterQuality: FilterQuality.medium,
                         errorBuilder: (_, _, _) => Icon(
@@ -1255,7 +1192,7 @@ class _LampangColorwayTile extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 5),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
@@ -1265,7 +1202,10 @@ class _LampangColorwayTile extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: colorway.swatchColor,
                       shape: BoxShape.circle,
-                      border: Border.all(color: colorway.accentColor, width: 1.2),
+                      border: Border.all(
+                        color: colorway.accentColor,
+                        width: 1.2,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -1285,259 +1225,15 @@ class _LampangColorwayTile extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                colorway.hasCups ? '+ ถ้วยเล็ก 2 ใบ' : 'พร้อมเหยือก',
+                isCarafeOnly ? 'เหยือกลายพิเศษ' : 'พร้อมเหยือก',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: _gSans(
-                  size: 9.2,
-                  color: colorway.hasCups
-                      ? BrewV3Colors.targetGreen
-                      : appearance.textSub,
-                ),
+                style: _gSans(size: 9.2, color: appearance.textSub),
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _GearPreviewCard extends StatelessWidget {
-  const _GearPreviewCard({
-    required this.cardKey,
-    required this.selected,
-    required this.appearance,
-    required this.title,
-    required this.subtitle,
-    required this.preview,
-    required this.onTap,
-  });
-
-  final Key cardKey;
-  final bool selected;
-  final BrewV3Appearance appearance;
-  final String title;
-  final String subtitle;
-  final Widget preview;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 112,
-      child: Material(
-        color: selected
-            ? BrewV3Colors.accent.withValues(alpha: 0.14)
-            : appearance.chartCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(
-            color: selected ? BrewV3Colors.accent : appearance.chartBorder,
-            width: selected ? 1.8 : 1.0,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: cardKey,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 7),
-            child: Column(
-              children: <Widget>[
-                SizedBox(height: 56, child: Center(child: preview)),
-                const SizedBox(height: 5),
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: _gSans(
-                    size: 11,
-                    weight: FontWeight.w700,
-                    color: appearance.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: _gSans(
-                    size: 9.2,
-                    color: appearance.textSub,
-                    height: 1.2,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({
-    required this.title,
-    required this.subtitle,
-    required this.appearance,
-  });
-
-  final String title;
-  final String subtitle;
-  final BrewV3Appearance appearance;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          title,
-          style: _gSans(
-            size: 14,
-            weight: FontWeight.w700,
-            color: appearance.textPrimary,
-          ),
-        ),
-        Text(
-          subtitle,
-          style: _gSans(size: 11, color: appearance.textSub),
-        ),
-      ],
-    );
-  }
-}
-
-class _SubLabel extends StatelessWidget {
-  const _SubLabel({required this.label, required this.appearance});
-
-  final String label;
-  final BrewV3Appearance appearance;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      label,
-      style: _gSans(
-        size: 12,
-        weight: FontWeight.w600,
-        color: appearance.textSub,
-      ),
-    );
-  }
-}
-
-class _ChoiceChip extends StatelessWidget {
-  const _ChoiceChip({
-    required this.label,
-    required this.selected,
-    required this.appearance,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final BrewV3Appearance appearance;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected
-              ? BrewV3Colors.accent.withValues(alpha: 0.18)
-              : appearance.sheetButtonFill,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: selected ? BrewV3Colors.accent : appearance.chartBorder,
-          ),
-        ),
-        child: Text(
-          label,
-          style: _gSans(
-            size: 12,
-            weight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? BrewV3Colors.accent : appearance.textPrimary,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SliderRow extends StatelessWidget {
-  const _SliderRow({
-    required this.sliderKey,
-    required this.label,
-    required this.valueLabel,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.divisions,
-    required this.appearance,
-    required this.onChanged,
-  });
-
-  final Key sliderKey;
-  final String label;
-  final String valueLabel;
-  final double value;
-  final double min;
-  final double max;
-  final int divisions;
-  final BrewV3Appearance appearance;
-  final ValueChanged<double> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            Text(
-              label,
-              style: _gSans(
-                size: 12.5,
-                weight: FontWeight.w600,
-                color: appearance.textPrimary,
-              ),
-            ),
-            const Spacer(),
-            Text(
-              valueLabel,
-              style: _gSans(
-                size: 12.5,
-                weight: FontWeight.w700,
-                color: BrewV3Colors.targetGreen,
-              ),
-            ),
-          ],
-        ),
-        SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            activeTrackColor: BrewV3Colors.accent,
-            inactiveTrackColor: appearance.arcTrack,
-            thumbColor: BrewV3Colors.accent,
-            overlayColor: BrewV3Colors.accent.withValues(alpha: 0.16),
-          ),
-          child: Slider(
-            key: sliderKey,
-            value: value.clamp(min, max),
-            min: min,
-            max: max,
-            divisions: divisions,
-            onChanged: onChanged,
-          ),
-        ),
-      ],
     );
   }
 }

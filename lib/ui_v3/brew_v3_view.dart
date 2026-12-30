@@ -206,11 +206,15 @@ class BrewV3Scene extends StatelessWidget {
             gearConfig != null && gearConfig != BrewGearConfig.defaults;
         final bool isLampangGear =
             hasCustomGear && gearConfig!.isLampangEdition;
-        final String studioAsset = isLampangGear
-            ? gearConfig!.lampangColorway.studioSceneAsset
-            : (hasCustomGear
-                  ? kBrewStudioEmptyScaleAsset
-                  : kBrewStudioOptionCAsset);
+        final bool isClearGlassGear =
+            hasCustomGear && gearConfig!.isClearGlassEdition;
+        final String studioAsset = isClearGlassGear
+            ? kBrewStudioClearSwitchAsset
+            : (isLampangGear
+                  ? gearConfig!.lampangColorway.studioSceneAsset
+                  : (hasCustomGear
+                        ? kBrewStudioEmptyScaleAsset
+                        : kBrewStudioOptionCAsset));
 
         final Widget scene = Stack(
           fit: StackFit.expand,
@@ -1375,70 +1379,84 @@ class _BrewSceneGearOverlay extends StatelessWidget {
     // Center x of the device stand is 62.2 + 190 * 0.62 = 180.0.
     const double cx = 180.0;
     final bool isLampang = config.isLampangEdition;
+    final bool isClearGlass = config.isClearGlassEdition;
     final double scalePlatformTop = useStudioPhoto ? 381.0 : 374.0;
 
-    // Special Edition Lampang Rooster:
-    //  * In Studio Photo mode the entire scene (carafe + real walnut collar +
-    //    conical dripper + cups + scale + amber glow) is rendered natively by
-    //    `brew_studio_lampang_*.jpg` with ZERO black patches or stray V60 behind!
-    //    So only overlay the optional shower head when enabled.
-    //  * In Classic Vector mode render the cohesive assembled studio PNG.
-    if (isLampang) {
+    // Clear Glass Switch Dripper + Clear Glass Range Server pair:
+    if (isClearGlass) {
       if (useStudioPhoto) {
-        final bool isBlack =
-            config.lampangColorway == LampangRoosterColorway.blackGold;
         return IgnorePointer(
           child: Stack(
             key: const Key('brew-scene-gear-overlay'),
             fit: StackFit.expand,
-            children: <Widget>[
-              // Key kept for tests verifying Lampang edition is active.
-              const SizedBox.shrink(key: Key('brew-scene-lampang-assembled')),
-              if (config.showerEnabled)
-                Positioned(
-                  left: (isBlack ? (cx - 50.0) : (cx - 48.0)) * scale,
-                  top:
-                      (146.0 -
-                          ((config.showerHeightMm - 15.0) / 70.0).clamp(
-                                0.0,
-                                1.0,
-                              ) *
-                              16.0) *
-                      scale,
-                  width: 96.0 * scale,
-                  height: 20.0 * scale,
-                  child: AnimatedBuilder(
-                    animation: phaseTurns,
-                    builder: (BuildContext context, Widget? child) {
-                      return CustomPaint(
-                        key: const Key('brew-scene-custom-shower'),
-                        painter: ShowerVectorPainter(
-                          style: config.showerStyle,
-                          holeCount: config.showerHoleCount,
-                          holeSizeMm: config.showerHoleSizeMm,
-                          heightMm: config.showerHeightMm,
-                          angle: GearPreviewAngle.side,
-                          phase: phaseTurns.value,
-                          appearance: appearance,
-                        ),
-                      );
-                    },
-                  ),
-                ),
+            children: const <Widget>[
+              SizedBox.shrink(key: Key('brew-scene-clear-glass-set')),
             ],
           ),
         );
       }
-      final bool isBlack =
-          config.lampangColorway == LampangRoosterColorway.blackGold;
-      final double boxW = isBlack ? 186.0 : 146.0;
-      final double boxH = isBlack ? 174.0 : 204.0;
-      final double boxLeft = isBlack ? (cx - 88.0) : (cx - boxW / 2);
+      const double boxW = 148.0;
+      const double boxH = 204.0;
+      return IgnorePointer(
+        child: Stack(
+          key: const Key('brew-scene-gear-overlay'),
+          fit: StackFit.expand,
+          children: <Widget>[
+            Positioned(
+              left: (cx - boxW / 2) * scale,
+              top: (scalePlatformTop - boxH) * scale,
+              width: boxW * scale,
+              height: boxH * scale,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: <Widget>[
+                  Image.asset(
+                    kClearSwitchDripperSideAsset,
+                    height: 98.0 * scale,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                  Image.asset(
+                    kClearGlassServerAsset,
+                    key: const Key('brew-scene-clear-glass-set'),
+                    height: 102.0 * scale,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Special Edition Lampang Rooster:
+    //  * In Studio Photo mode the entire scene (carafe + real walnut collar +
+    //    conical dripper + scale + amber glow) is rendered natively by
+    //    `brew_studio_lampang_*.jpg` with ZERO black patches, cups, or stray V60.
+    //  * In Classic Vector mode render the cohesive assembled studio PNG.
+    if (isLampang) {
+      if (useStudioPhoto) {
+        return IgnorePointer(
+          child: Stack(
+            key: const Key('brew-scene-gear-overlay'),
+            fit: StackFit.expand,
+            children: const <Widget>[
+              // Key kept for tests verifying Lampang edition is active.
+              SizedBox.shrink(key: Key('brew-scene-lampang-assembled')),
+            ],
+          ),
+        );
+      }
+      final double boxW = 146.0;
+      final double boxH = 204.0;
+      final double boxLeft = cx - boxW / 2;
       final double boxTop = scalePlatformTop - boxH;
-      final double showerHeightNorm =
-          ((config.showerHeightMm - 15.0) / 70.0).clamp(0.0, 1.0);
-      final double showerH = 20.0;
-      final double showerTop = boxTop - (8.0 + showerHeightNorm * 14.0);
 
       return IgnorePointer(
         child: Stack(
@@ -1459,30 +1477,6 @@ class _BrewSceneGearOverlay extends StatelessWidget {
                 errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
             ),
-            if (config.showerEnabled)
-              Positioned(
-                left: (isBlack ? (cx - 64.0) : (cx - 48.0)) * scale,
-                top: showerTop * scale,
-                width: 96.0 * scale,
-                height: showerH * scale,
-                child: AnimatedBuilder(
-                  animation: phaseTurns,
-                  builder: (BuildContext context, Widget? child) {
-                    return CustomPaint(
-                      key: const Key('brew-scene-custom-shower'),
-                      painter: ShowerVectorPainter(
-                        style: config.showerStyle,
-                        holeCount: config.showerHoleCount,
-                        holeSizeMm: config.showerHoleSizeMm,
-                        heightMm: config.showerHeightMm,
-                        angle: GearPreviewAngle.side,
-                        phase: phaseTurns.value,
-                        appearance: appearance,
-                      ),
-                    );
-                  },
-                ),
-              ),
           ],
         ),
       );
