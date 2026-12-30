@@ -779,6 +779,42 @@ class _GuidedLogbookPageState extends State<GuidedLogbookPage> {
               ],
             ),
           ),
+        if (entry.brewGear != null)
+          GuidedCard(
+            key: const Key('guided-log-detail-gear-card'),
+            appearance: appearance,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  'ชุดดริปเปอร์และชาวเวอร์',
+                  style: guidedSans(
+                    size: 10.5,
+                    weight: FontWeight.w700,
+                    color: ink,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  entry.brewGear!.activeDripperName,
+                  style: guidedSans(
+                    size: 13,
+                    weight: FontWeight.w700,
+                    color: appearance.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  entry.brewGear!.detailSummary,
+                  style: guidedSans(
+                    size: 11.5,
+                    color: appearance.textSub,
+                    height: 1.32,
+                  ),
+                ),
+              ],
+            ),
+          ),
         GuidedCard(
           key: const Key('guided-log-detail-taste-card'),
           appearance: appearance,
@@ -1105,6 +1141,17 @@ class _JournalEntryCard extends StatelessWidget {
                             size: 11.2,
                             weight: FontWeight.w600,
                             color: appearance.accent,
+                          ),
+                        ),
+                      if (entry.brewGear != null)
+                        Text(
+                          'ชุดชง: ${entry.brewGear!.shortSummary}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: guidedSans(
+                            size: 10.5,
+                            weight: FontWeight.w600,
+                            color: appearance.targetGreen,
                           ),
                         ),
                       const SizedBox(height: 2),

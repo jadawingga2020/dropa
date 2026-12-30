@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
+import '../gear/dripper_shower_models.dart';
 import '../recipes/drip_recipe.dart';
 import 'brew_studio_painter.dart';
 import 'brew_v3_appearance.dart';
@@ -14,6 +15,7 @@ import 'brew_v3_recipe_panel.dart';
 import 'brew_v3_state.dart';
 import 'brew_v3_themes.dart';
 import 'brew_v3_tokens.dart';
+import 'dripper_shower_painters.dart';
 
 /// Height of the bottom button row: button 40 + vertical margin 4 + 4.
 const double kBrewV3ControlsHeight = 48.0;
@@ -139,6 +141,7 @@ class BrewV3Scene extends StatelessWidget {
     this.showModeChip = true,
     this.useStudioPhoto = false,
     this.onToggleSceneStyle,
+    this.gearConfig,
   });
 
   final BrewViewState state;
@@ -182,6 +185,10 @@ class BrewV3Scene extends StatelessWidget {
   /// Optional toggle between the photorealistic ("สมจริง") and classic vector
   /// ("ดั้งเดิม") brew scene styles.
   final VoidCallback? onToggleSceneStyle;
+
+  /// Optional custom dripper / server / shower gear overlay. When null or
+  /// [BrewGearConfig.defaults], the original V60 scene renders unchanged.
+  final BrewGearConfig? gearConfig;
 
   @override
   Widget build(BuildContext context) {
@@ -285,6 +292,9 @@ class BrewV3Scene extends StatelessWidget {
                     appearance: appearance,
                     mode: DevicePaintMode.staticBack,
                     studioPhoto: useStudioPhoto,
+                    hideDefaultDripper:
+                        gearConfig != null &&
+                        gearConfig != BrewGearConfig.defaults,
                   ),
                 ),
               ),
@@ -299,6 +309,11 @@ class BrewV3Scene extends StatelessWidget {
                     visuals: visuals,
                     mode: DevicePaintMode.movingLiquid,
                     studioPhoto: useStudioPhoto,
+                    hideDefaultDripper:
+                        gearConfig != null &&
+                        gearConfig != BrewGearConfig.defaults,
+                    hideServerLiquid:
+                        gearConfig != null && gearConfig!.isLampangEdition,
                   ),
                 ),
               ),
@@ -313,6 +328,9 @@ class BrewV3Scene extends StatelessWidget {
                     visuals: visuals,
                     mode: DevicePaintMode.display,
                     studioPhoto: useStudioPhoto,
+                    hideDefaultDripper:
+                        gearConfig != null &&
+                        gearConfig != BrewGearConfig.defaults,
                   ),
                 ),
               ),
@@ -325,9 +343,22 @@ class BrewV3Scene extends StatelessWidget {
                     appearance: appearance,
                     mode: DevicePaintMode.staticFront,
                     studioPhoto: useStudioPhoto,
+                    hideDefaultDripper:
+                        gearConfig != null &&
+                        gearConfig != BrewGearConfig.defaults,
+                    hideServerLiquid:
+                        gearConfig != null && gearConfig!.isLampangEdition,
                   ),
                 ),
               ),
+              if (gearConfig != null && gearConfig != BrewGearConfig.defaults)
+                _BrewSceneGearOverlay(
+                  config: gearConfig!,
+                  scale: scale,
+                  useStudioPhoto: useStudioPhoto,
+                  appearance: appearance,
+                  phaseTurns: phaseTurns,
+                ),
             ],
             if (layers.lamp)
               IgnorePointer(
@@ -826,6 +857,7 @@ class BrewV3View extends StatelessWidget {
     this.showModeChip = true,
     this.useStudioPhoto,
     this.onToggleSceneStyle,
+    this.gearConfig,
   });
 
   final BrewViewState state;
@@ -891,6 +923,9 @@ class BrewV3View extends StatelessWidget {
   /// Callback for the compact "สมจริง" / "ดั้งเดิม" switch inside the scene.
   final VoidCallback? onToggleSceneStyle;
 
+  /// Optional custom dripper / server / shower gear rendered in the scene.
+  final BrewGearConfig? gearConfig;
+
   @override
   Widget build(BuildContext context) {
     final bool effectiveStudioPhoto =
@@ -952,6 +987,7 @@ class BrewV3View extends StatelessWidget {
                             showModeChip: showModeChip,
                             useStudioPhoto: effectiveStudioPhoto,
                             onToggleSceneStyle: onToggleSceneStyle,
+                            gearConfig: gearConfig,
                           ),
                         ),
                         if (liveState != null)
@@ -1288,6 +1324,286 @@ class _HudCell extends StatelessWidget {
               height: 1.15,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Renders the user's selected dripper, matching server (for Special Edition
+/// Lampang Rooster sets, including the two tasting cups on Black Gold), and
+/// optional water-dispersion shower head over the 360×450 Brew scene.
+///
+/// Positioned so the scale OLED readout, live weight gauge, ticks, and buttons
+/// remain completely readable and unobstructed.
+class _BrewSceneGearOverlay extends StatelessWidget {
+  const _BrewSceneGearOverlay({
+    required this.config,
+    required this.scale,
+    required this.useStudioPhoto,
+    required this.appearance,
+    required this.phaseTurns,
+  });
+
+  final BrewGearConfig config;
+  final double scale;
+  final bool useStudioPhoto;
+  final BrewV3Appearance appearance;
+  final Animation<double> phaseTurns;
+
+  @override
+  Widget build(BuildContext context) {
+    // Classic vector scene transform: translate(62.2, 142.4+34) scale(0.62).
+    // Center x of the device stand is 62.2 + 190 * 0.62 = 180.0.
+    const double cx = 180.0;
+    final bool isLampang = config.isLampangEdition;
+    final double scalePlatformTop = useStudioPhoto ? 380.0 : 374.0;
+
+    // Special Edition Lampang Rooster: render the single cohesive photorealistic
+    // studio photograph (carafe + real walnut collar ring + dripper nested flush,
+    // plus the 2 matching tasting cups for Black Gold).
+    if (isLampang) {
+      final bool isBlack = config.lampangColorway == LampangRoosterColorway.blackGold;
+      final double boxW = isBlack ? 186.0 : 146.0;
+      final double boxH = isBlack ? 174.0 : 204.0;
+      final double boxLeft = isBlack ? (cx - 88.0) : (cx - boxW / 2);
+      final double boxTop = scalePlatformTop - boxH;
+      final double showerHeightNorm = ((config.showerHeightMm - 15.0) / 70.0).clamp(0.0, 1.0);
+      final double showerH = 20.0;
+      final double showerTop = boxTop - (8.0 + showerHeightNorm * 14.0);
+
+      return IgnorePointer(
+        child: Stack(
+          key: const Key('brew-scene-gear-overlay'),
+          fit: StackFit.expand,
+          children: <Widget>[
+            // Seamless dark backdrop covering the photographed glass carafe so
+            // only the cohesive Lampang Rooster ceramic set sits on the scale.
+            Positioned(
+              left: (cx - 102.0) * scale,
+              top: (boxTop - 18.0) * scale,
+              width: 204.0 * scale,
+              height: (scalePlatformTop - boxTop + 20.0) * scale,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    radius: 0.78,
+                    colors: <Color>[
+                      Color(0xFF060608),
+                      Color(0xFC060608),
+                      Color(0x00060608),
+                    ],
+                    stops: <double>[0.0, 0.72, 1.0],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: boxLeft * scale,
+              top: boxTop * scale,
+              width: boxW * scale,
+              height: boxH * scale,
+              child: Image.asset(
+                config.lampangColorway.assembledSideAsset,
+                key: const Key('brew-scene-lampang-assembled'),
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+            if (config.showerEnabled)
+              Positioned(
+                left: (isBlack ? (cx - 64.0) : (cx - 48.0)) * scale,
+                top: showerTop * scale,
+                width: 96.0 * scale,
+                height: showerH * scale,
+                child: AnimatedBuilder(
+                  animation: phaseTurns,
+                  builder: (BuildContext context, Widget? child) {
+                    return CustomPaint(
+                      key: const Key('brew-scene-custom-shower'),
+                      painter: ShowerVectorPainter(
+                        style: config.showerStyle,
+                        holeCount: config.showerHoleCount,
+                        holeSizeMm: config.showerHoleSizeMm,
+                        heightMm: config.showerHeightMm,
+                        angle: GearPreviewAngle.side,
+                        phase: phaseTurns.value,
+                        appearance: appearance,
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    const double serverW = 104.0;
+    const double serverH = 94.0;
+    final double serverTop = scalePlatformTop - serverH;
+
+    final double dripperW = (isLampang ? 106.0 : 96.0) * (isLampang ? 1.0 : config.size.scale.clamp(0.92, 1.08));
+    final double dripperH = (isLampang ? 86.0 : 80.0) * (isLampang ? 1.0 : config.size.scale.clamp(0.92, 1.08));
+
+    // Round flat dark-walnut wooden collar stand resting flush on the server mouth.
+    final double collarW = (isLampang ? 106.0 : 104.0) * scale;
+    final double collarH = 16.0 * scale;
+    final double collarCenterY = (isLampang ? (serverTop + 4.0) : 264.0) * scale;
+
+    // Seat dripper base right down inside/flat on the beveled wooden collar opening.
+    final double dripperOverlap = isLampang ? 15.0 : 20.0;
+    final double dripperTop = isLampang
+        ? ((serverTop + 4.0) - dripperH + dripperOverlap)
+        : (264.0 - dripperH + dripperOverlap);
+
+    final double showerHeightNorm = ((config.showerHeightMm - 15.0) / 70.0).clamp(0.0, 1.0);
+    final double showerGap = 5.0 + showerHeightNorm * 16.0;
+    const double showerH = 22.0;
+    final double showerTop = dripperTop - showerGap - showerH * 0.45;
+    final double showerCenterY = (showerTop + showerH * 0.56) * scale;
+
+    return IgnorePointer(
+      child: Stack(
+        key: const Key('brew-scene-gear-overlay'),
+        fit: StackFit.expand,
+        children: <Widget>[
+          // Subtle dark radial studio halo behind replaced Lampang ceramic
+          // server so the photographed empty glass carafe never clashes visually.
+          if (useStudioPhoto && isLampang)
+            Positioned(
+              left: (cx - 78.0) * scale,
+              top: (dripperTop - 16.0) * scale,
+              width: 156.0 * scale,
+              height: (scalePlatformTop - dripperTop + 18.0) * scale,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    radius: 0.75,
+                    colors: <Color>[
+                      Color(0xFF070709),
+                      Color(0xF5070709),
+                      Color(0x00070709),
+                    ],
+                    stops: <double>[0.0, 0.72, 1.0],
+                  ),
+                ),
+              ),
+            ),
+          // Back shadow + slim riser arm (only when shower head is enabled).
+          CustomPaint(
+            painter: WoodenCollarStandPainter(
+              centerX: cx * scale,
+              centerY: collarCenterY,
+              width: collarW,
+              thickness: collarH,
+              drawFrontRim: false,
+              showShowerRiser: config.showerEnabled,
+              showerY: showerCenterY - 2.5 * scale,
+              isLight: appearance.isLight,
+            ),
+          ),
+          // Matching Lampang Rooster ceramic server seated directly under the wooden ring.
+          if (isLampang)
+            Positioned(
+              left: (cx - serverW / 2) * scale,
+              top: serverTop * scale,
+              width: serverW * scale,
+              height: serverH * scale,
+              child: Image.asset(
+                config.lampangColorway.serverAsset,
+                key: const Key('brew-scene-lampang-server'),
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.medium,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+          // Two matching tasting cups resting on the scale platform for Black Gold.
+          if (isLampang &&
+              config.lampangColorway.hasCups &&
+              config.lampangColorway.cupAsset != null) ...<Widget>[
+            Positioned(
+              left: (cx + 50.0) * scale,
+              top: (scalePlatformTop - 38.0) * scale,
+              width: 34.0 * scale,
+              height: 36.0 * scale,
+              child: Image.asset(
+                config.lampangColorway.cupAsset!,
+                key: const Key('brew-scene-lampang-cup-1'),
+                fit: BoxFit.contain,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+            Positioned(
+              left: (cx + 80.0) * scale,
+              top: (scalePlatformTop - 35.0) * scale,
+              width: 31.0 * scale,
+              height: 33.0 * scale,
+              child: Image.asset(
+                config.lampangColorway.cupAsset!,
+                key: const Key('brew-scene-lampang-cup-2'),
+                fit: BoxFit.contain,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+          ],
+          // Front lip & wood-grain surface of the dark-walnut collar ring.
+          CustomPaint(
+            painter: WoodenCollarStandPainter(
+              centerX: cx * scale,
+              centerY: collarCenterY,
+              width: collarW,
+              thickness: collarH,
+              drawFrontRim: true,
+              showShowerRiser: false,
+              showerY: showerCenterY - 2.5 * scale,
+              isLight: appearance.isLight,
+            ),
+          ),
+          // Dripper seated snugly inside the beveled wooden collar opening.
+          Positioned(
+            left: (cx - dripperW / 2) * scale,
+            top: dripperTop * scale,
+            width: dripperW * scale,
+            height: dripperH * scale,
+            child: DripperThumbnailWidget(
+              key: const Key('brew-scene-custom-dripper'),
+              config: config,
+              angle: GearPreviewAngle.side,
+              size: dripperW * scale,
+              appearance: appearance,
+            ),
+          ),
+          // Water-dispersion shower head linked cleanly to the wooden collar riser.
+          if (config.showerEnabled)
+            Positioned(
+              left: (cx - 46.0) * scale,
+              top: showerTop * scale,
+              width: 92.0 * scale,
+              height: showerH * scale,
+              child: AnimatedBuilder(
+                animation: phaseTurns,
+                builder: (BuildContext context, Widget? child) {
+                  return CustomPaint(
+                    key: const Key('brew-scene-custom-shower'),
+                    painter: ShowerVectorPainter(
+                      style: config.showerStyle,
+                      holeCount: config.showerHoleCount,
+                      holeSizeMm: config.showerHoleSizeMm,
+                      heightMm: config.showerHeightMm,
+                      angle: GearPreviewAngle.side,
+                      phase: phaseTurns.value,
+                      appearance: appearance,
+                    ),
+                  );
+                },
+              ),
+            ),
         ],
       ),
     );

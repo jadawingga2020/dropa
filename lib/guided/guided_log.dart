@@ -1,4 +1,5 @@
 import '../brew/brew_history_store.dart';
+import '../gear/dripper_shower_models.dart';
 import '../journal/brew_journal_models.dart';
 import '../recipes/drip_recipe.dart';
 import 'guided_brew_engine.dart';
@@ -181,6 +182,7 @@ class GuidedBrewEntry {
     this.bean,
     this.flavor,
     this.source,
+    this.brewGear,
   });
 
   final String id;
@@ -227,6 +229,9 @@ class GuidedBrewEntry {
 
   /// Brew source badge: `'bluetooth'`, `'guided'`, or `'noscale'`.
   final String? source;
+
+  /// Optional custom dripper / server / shower gear configuration used.
+  final BrewGearConfig? brewGear;
 
   bool get isBluetooth => source == 'bluetooth';
 
@@ -279,6 +284,7 @@ class GuidedBrewEntry {
     BrewBeanInfo? bean,
     FlavorProfile? flavor,
     String? source,
+    BrewGearConfig? brewGear,
   }) {
     return GuidedBrewEntry(
       id: id,
@@ -303,6 +309,7 @@ class GuidedBrewEntry {
       bean: bean ?? this.bean,
       flavor: flavor ?? this.flavor,
       source: source ?? this.source,
+      brewGear: brewGear ?? this.brewGear,
     );
   }
 
@@ -333,6 +340,7 @@ class GuidedBrewEntry {
     if (bean != null && bean!.isNotEmpty) 'bean': bean!.toJson(),
     if (flavor != null && flavor!.hasAny) 'flavor': flavor!.toJson(),
     if (source != null && source!.isNotEmpty) 'source': source,
+    if (brewGear != null) 'brewGear': brewGear!.toJson(),
   };
 
   factory GuidedBrewEntry.fromJson(Map<String, Object?> json) {
@@ -381,6 +389,7 @@ class GuidedBrewEntry {
     final Map<String, Object?>? eqMap = readMap('equipment');
     final Map<String, Object?>? beanMap = readMap('bean');
     final Map<String, Object?>? flavorMap = readMap('flavor');
+    final Map<String, Object?>? gearMap = readMap('brewGear');
 
     final BrewEquipment? equipment = eqMap == null
         ? null
@@ -391,6 +400,9 @@ class GuidedBrewEntry {
     final FlavorProfile? flavor = flavorMap == null
         ? null
         : FlavorProfile.fromJson(flavorMap);
+    final BrewGearConfig? brewGear = gearMap == null
+        ? null
+        : BrewGearConfig.fromJson(gearMap);
 
     return GuidedBrewEntry(
       id: readString('id', 120),
@@ -428,6 +440,7 @@ class GuidedBrewEntry {
       source: rawSource is String && rawSource.isNotEmpty
           ? sanitizeJournalText(rawSource, maxLen: 24)
           : null,
+      brewGear: brewGear,
     );
   }
 }
@@ -448,6 +461,7 @@ GuidedBrewEntry buildGuidedBrewEntry({
   BrewEquipment? equipment,
   BrewBeanInfo? bean,
   FlavorProfile? flavor,
+  BrewGearConfig? brewGear,
 }) {
   final List<GuidedStepLog> steps = <GuidedStepLog>[
     for (final GuidedStepPlan step in plan.steps)
@@ -484,6 +498,7 @@ GuidedBrewEntry buildGuidedBrewEntry({
     bean: bean != null && bean.isNotEmpty ? bean : null,
     flavor: flavor != null && flavor.hasAny ? flavor : null,
     source: noScale ? 'noscale' : 'guided',
+    brewGear: brewGear,
   );
 }
 
@@ -500,6 +515,7 @@ GuidedBrewEntry buildEntryFromRealBrewRecord({
   BrewEquipment? equipment,
   BrewBeanInfo? bean,
   FlavorProfile? flavor,
+  BrewGearConfig? brewGear,
 }) {
   final double dose = record.doseGrams ?? recipe?.doseG ?? 0.0;
   final int targetWater = (record.targetGrams ?? recipe?.waterG ?? record.finalWeightGrams).round();
@@ -545,6 +561,7 @@ GuidedBrewEntry buildEntryFromRealBrewRecord({
     bean: bean != null && bean.isNotEmpty ? bean : null,
     flavor: flavor != null && flavor.hasAny ? flavor : null,
     source: 'bluetooth',
+    brewGear: brewGear,
   );
 }
 

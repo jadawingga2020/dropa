@@ -246,6 +246,10 @@ class ScaleModeSheetOpenLogbook extends ScaleModeSheetResult {
   const ScaleModeSheetOpenLogbook();
 }
 
+class ScaleModeSheetOpenGear extends ScaleModeSheetResult {
+  const ScaleModeSheetOpenGear();
+}
+
 class ScaleModeSheetOpenBluetooth extends ScaleModeSheetResult {
   const ScaleModeSheetOpenBluetooth();
 }
@@ -278,6 +282,7 @@ class ScaleModeSheet extends StatefulWidget {
     this.bluetoothStatusText,
     this.showUpdates = false,
     this.currentVersionLabel,
+    this.activeGearSummary,
   });
 
   final ScaleMode currentMode;
@@ -290,6 +295,9 @@ class ScaleModeSheet extends StatefulWidget {
 
   /// Installed version shown under the update entry, e.g. `1.0.0 · v1`.
   final String? currentVersionLabel;
+
+  /// Optional short label of the active dripper + shower set.
+  final String? activeGearSummary;
 
   @override
   State<ScaleModeSheet> createState() => _ScaleModeSheetState();
@@ -448,6 +456,31 @@ class _ScaleModeSheetState extends State<ScaleModeSheet> {
                   onTap: () => Navigator.of(
                     context,
                   ).pop(const ScaleModeSheetOpenLogbook()),
+                ),
+                Divider(height: 1, color: a.sheetBorder),
+                ListTile(
+                  key: const Key('sheet-open-gear'),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                  leading: Icon(Icons.coffee_maker_outlined, color: a.accent),
+                  title: Text(
+                    'ปรับแต่งดริปเปอร์และชาวเวอร์',
+                    style: _sans(
+                      size: 14.5,
+                      weight: FontWeight.w700,
+                      color: a.sheetText,
+                    ),
+                  ),
+                  subtitle: Text(
+                    widget.activeGearSummary ??
+                        'รุ่นพิเศษกาไก่ลำปาง · ดริปเปอร์ 10 แบบ · ชาวเวอร์ 10 แบบ',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _sans(size: 11.5, color: a.sheetSubText),
+                  ),
+                  trailing: Icon(Icons.chevron_right, color: a.sheetSubText),
+                  onTap: () => Navigator.of(
+                    context,
+                  ).pop(const ScaleModeSheetOpenGear()),
                 ),
                 if (widget.showUpdates) ...<Widget>[
                   Divider(height: 1, color: a.sheetBorder),

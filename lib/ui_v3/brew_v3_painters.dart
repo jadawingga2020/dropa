@@ -464,6 +464,8 @@ class DevicePainter extends CustomPainter {
     this.visuals,
     this.mode = DevicePaintMode.all,
     this.studioPhoto = false,
+    this.hideDefaultDripper = false,
+    this.hideServerLiquid = false,
   }) : super(
          repaint: switch (mode) {
            DevicePaintMode.movingLiquid =>
@@ -485,6 +487,14 @@ class DevicePainter extends CustomPainter {
   final ValueListenable<BrewVisualState>? visuals;
   final DevicePaintMode mode;
   final bool studioPhoto;
+
+  /// True when a custom dripper or Special Edition Lampang Rooster cutout is
+  /// overlaid on top of the stand in place of the default orange V60 cone.
+  final bool hideDefaultDripper;
+
+  /// True when an opaque Special Edition ceramic server replaces the glass
+  /// carafe so the amber glass liquid and ticks do not show behind it.
+  final bool hideServerLiquid;
 
   static const Color _base = Color(0xFF4A2116);
   static const Color _baseTop = Color(0xFFB0673F);
@@ -542,11 +552,13 @@ class DevicePainter extends CustomPainter {
             appearance: appearance,
           );
         case DevicePaintMode.movingLiquid:
-          StudioOverlayPainter.paintMovingLiquid(
-            canvas,
-            visual: v,
-            phaseRad: phase,
-          );
+          if (!hideServerLiquid) {
+            StudioOverlayPainter.paintMovingLiquid(
+              canvas,
+              visual: v,
+              phaseRad: phase,
+            );
+          }
         case DevicePaintMode.display:
           StudioOverlayPainter.paintDisplay(
             canvas,
@@ -554,11 +566,13 @@ class DevicePainter extends CustomPainter {
             appearance: appearance,
           );
         case DevicePaintMode.staticFront:
-          StudioOverlayPainter.paintStaticFront(
-            canvas,
-            state: s,
-            appearance: appearance,
-          );
+          if (!hideServerLiquid) {
+            StudioOverlayPainter.paintStaticFront(
+              canvas,
+              state: s,
+              appearance: appearance,
+            );
+          }
       }
       canvas.restore();
       return;
@@ -582,7 +596,7 @@ class DevicePainter extends CustomPainter {
         _paintStream(canvas, phase, v);
         _paintTargetLine(canvas);
         _paintVolumeTicks(canvas);
-        _paintDripper(canvas);
+        if (!hideDefaultDripper) _paintDripper(canvas);
         _paintStandTop(canvas);
       case DevicePaintMode.staticBack:
         _paintBaseAndScale(canvas, drawDisplay: false);
@@ -605,7 +619,7 @@ class DevicePainter extends CustomPainter {
         _paintGlassOutline(canvas);
         _paintTargetLine(canvas);
         _paintVolumeTicks(canvas);
-        _paintDripper(canvas);
+        if (!hideDefaultDripper) _paintDripper(canvas);
         _paintStandTop(canvas);
     }
 
@@ -1152,5 +1166,7 @@ class DevicePainter extends CustomPainter {
       oldDelegate.mode != mode ||
       oldDelegate.liveState != liveState ||
       oldDelegate.visuals != visuals ||
-      oldDelegate.studioPhoto != studioPhoto;
+      oldDelegate.studioPhoto != studioPhoto ||
+      oldDelegate.hideDefaultDripper != hideDefaultDripper ||
+      oldDelegate.hideServerLiquid != hideServerLiquid;
 }

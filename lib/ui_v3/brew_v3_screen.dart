@@ -17,6 +17,8 @@ import '../brew/real_brew_engine.dart';
 import '../brew/scale_mode.dart';
 import '../guided/guided_brew_engine.dart';
 import '../guided/guided_log.dart';
+import '../gear/dripper_shower_models.dart';
+import '../gear/dripper_shower_store.dart';
 import '../guided/guided_services.dart';
 import '../journal/brew_journal_models.dart';
 import '../models/brew_status.dart';
@@ -35,6 +37,7 @@ import 'brew_v3_themes.dart';
 import 'brew_v3_tokens.dart';
 import 'brew_v3_view.dart';
 import 'drip_profiles_page.dart';
+import 'dripper_shower_customizer_page.dart';
 import 'guided_logbook_page.dart';
 import 'scale_mode_pages.dart';
 
@@ -96,6 +99,7 @@ class BrewV3Screen extends StatefulWidget {
     this.guidedServices,
     this.guidedClock,
     this.updateController,
+    this.gearStore,
     this.onBackgroundChanged,
     this.demoMode = false,
   });
@@ -160,6 +164,9 @@ class BrewV3Screen extends StatefulWidget {
   /// update dialog uses the same theme as the rest of the app.
   final ValueChanged<BrewBackgroundSelection>? onBackgroundChanged;
 
+  /// Offline persistence boundary for the active dripper + shower setup.
+  final BrewGearStore? gearStore;
+
   /// Initial mode. Real Scale Mode (false) is the default.
   final bool demoMode;
 
@@ -184,6 +191,8 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
   late final BrewVoiceCoach _voiceCoach;
   late final BrewHistoryStore _historyStore;
   late final ScaleModeStore _modeStore;
+  late final BrewGearStore _gearStore;
+  BrewGearConfig _gearConfig = BrewGearConfig.defaults;
   final DemoBrewController _demo = DemoBrewController();
   late final Ticker _ticker;
   Timer? _realBrewTimer;
@@ -266,6 +275,7 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
         widget.brewHistoryStore ?? const SharedPreferencesBrewHistoryStore();
     _modeStore =
         widget.scaleModeStore ?? const SharedPreferencesScaleModeStore();
+    _gearStore = widget.gearStore ?? const SharedPreferencesBrewGearStore();
     _scaleMode = widget.initialScaleMode ?? ScaleMode.bluetooth;
     _realEngine = RealBrewEngine(clock: widget.brewClock);
     _voiceCoach = BrewVoiceCoach(
@@ -604,6 +614,7 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
       record: record,
       recipe: recipe,
       settings: _guidedSettings,
+      brewGear: _gearConfig,
     );
     // Persist to unified journal asynchronously so slow/unavailable storage
     // never delays displaying the brew summary dialog.
@@ -926,6 +937,17 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
     _liveState.value = _currentState();
     unawaited(_loadSceneStyle());
     unawaited(_loadGuidedSettings());
+    unawaited(_loadGearConfig());
+  }
+
+  Future<void> _loadGearConfig() async {
+    try {
+      final BrewGearConfig loaded = await _gearStore.loadActive();
+      if (!mounted) return;
+      setState(() => _gearConfig = loaded);
+    } catch (_) {
+      // Best-effort offline gear persistence.
+    }
   }
 
   Future<void> _loadSceneStyle() async {
@@ -1047,6 +1069,7 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
             bluetoothStatusText: btStatus,
             showUpdates: widget.updateController != null,
             currentVersionLabel: widget.updateController?.currentDisplayVersion,
+            activeGearSummary: _gearConfig.shortSummary,
           ),
         );
     if (!mounted || result == null) {
@@ -1057,6 +1080,8 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
         await _switchScaleMode(mode);
       case ScaleModeSheetOpenLogbook():
         await _openLogbook();
+      case ScaleModeSheetOpenGear():
+        await _openGearCustomizer();
       case ScaleModeSheetOpenBluetooth():
         await _openBleConnect();
       case ScaleModeSheetOpenUpdates():
@@ -1114,6 +1139,23 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
       return;
     }
     await _applyBrewAgain(req);
+  }
+
+  Future<void> _openGearCustomizer() async {
+    final BrewGearConfig? chosen =
+        await Navigator.of(context).push<BrewGearConfig>(
+          MaterialPageRoute<BrewGearConfig>(
+            builder: (BuildContext context) => DripperShowerCustomizerPage(
+              initialConfig: _gearConfig,
+              store: _gearStore,
+              background: _background,
+            ),
+          ),
+        );
+    if (!mounted || chosen == null) {
+      return;
+    }
+    setState(() => _gearConfig = chosen);
   }
 
   Future<void> _applyBrewAgain(GuidedBrewAgainRequest req) async {
@@ -1372,6 +1414,7 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
         equipment: result.equipment,
         bean: result.bean,
         flavor: result.flavor,
+        brewGear: _gearConfig,
       );
       await store.saveEntries(<GuidedBrewEntry>[...existing, entry]);
       if ((result.equipment != null && result.equipment!.isNotEmpty) ||
@@ -1871,6 +1914,7 @@ class _BrewV3ScreenState extends State<BrewV3Screen>
       background: _background,
       useStudioPhoto: _effectiveUseStudioStyle,
       onToggleSceneStyle: _toggleSceneStyle,
+      gearConfig: _gearConfig,
       onLampTap: _toggleLamp,
       onConnect: _openModeSheet,
       onOpenBluetooth: _scaleMode == ScaleMode.bluetooth && !_demoMode
