@@ -8,7 +8,7 @@ already set up for release builds:
 - Test Target Bundle ID: `com.dropa.dropa.RunnerTests`
 - Display Name: `DROPA`
 - App Version / Build Number: read from `pubspec.yaml` at the repository root
-  (current `main` / v8: `1.4.1+8`; tag `v7`: `1.4.0+7`; tag `v6`: `1.3.1+6`; tag `v5`: `1.3.0+5`; tag `v4`: `1.2.1+4`; tag `v3`: `1.2.0+3`; tag `v2`: `1.1.0+2`; tag `v1`: `1.0.0+1`) via
+  (current `main` / v9: `1.4.2+9`; tag `v8`: `1.4.1+8`; tag `v7`: `1.4.0+7`; tag `v6`: `1.3.1+6`; tag `v5`: `1.3.0+5`; tag `v4`: `1.2.1+4`; tag `v3`: `1.2.0+3`; tag `v2`: `1.1.0+2`; tag `v1`: `1.0.0+1`) via
   `$(FLUTTER_BUILD_NAME)` / `$(FLUTTER_BUILD_NUMBER)`
 - iOS Deployment Target: `15.0`
 - Flutter / Dart tested on: Flutter `3.50.3` (stable) / Dart `3.14.3`
@@ -95,7 +95,7 @@ paste them into source code):
 ## Important
 
 Both Android and iOS read the version from `pubspec.yaml` at the repository
-root (currently `1.4.1+8` for v8; build from `main`, or check out tags `v7`–`v1` to
+root (currently `1.4.2+9` for v9; build from `main`, or check out tags `v8`–`v1` to
 rebuild older releases). Always let `flutter pub get` regenerate
 `ios/Flutter/Generated.xcconfig`
 and the Swift package on the macOS build machine; do not copy Windows paths

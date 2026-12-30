@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('catalogs have 3 Lampang colorways, 10 drippers, and 10 showers', () {
     expect(LampangRoosterColorway.values.length, 3);
-    expect(LampangRoosterColorway.blackGold.hasCups, isTrue);
+    expect(LampangRoosterColorway.blackGold.hasCups, isFalse);
     expect(LampangRoosterColorway.whiteSpeckled.hasCups, isFalse);
     expect(LampangRoosterColorway.creamGlossy.hasCups, isFalse);
 
@@ -53,7 +53,7 @@ void main() {
     final BrewGearConfig restored = BrewGearConfig.fromJson(original.toJson());
     expect(restored, original);
     expect(restored.lampangColorway, LampangRoosterColorway.blackGold);
-    expect(restored.detailSummary, contains('ถ้วยเล็ก 2 ใบ'));
+    expect(restored.detailSummary, contains('เหยือกเข้าชุด'));
 
     final BrewGearConfig clamped = BrewGearConfig.fromJson(<String, Object?>{
       'showerHoleCount': 999,

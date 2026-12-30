@@ -362,6 +362,6 @@ void main() {
     await tester.tap(find.byKey(const Key('guided-log-entry-tap-0')));
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.byKey(const Key('guided-log-detail-gear-card')), findsOneWidget);
-    expect(find.textContaining('ถ้วยเล็ก 2 ใบ'), findsOneWidget);
+    expect(find.textContaining('เหยือกเข้าชุด'), findsOneWidget);
   });
 }

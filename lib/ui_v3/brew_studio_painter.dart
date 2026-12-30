@@ -114,8 +114,10 @@ abstract final class BrewStudioGeometry {
       ..close();
   }
 
-  /// Matte-black digital scale front OLED panel rectangle.
-  static const Rect scaleOledRect = Rect.fromLTWH(121.0, 382.8, 136.0, 18.4);
+  /// Matte-black digital scale front OLED panel rectangle — symmetrically
+  /// centered (`x = 116..244`, center `180.0`) inside every studio photo's
+  /// front bezel with zero overhang onto the stone countertop.
+  static const Rect scaleOledRect = Rect.fromLTWH(116.0, 383.5, 128.0, 18.0);
 }
 
 /// Paints all dynamic overlays on top of the Option C studio photograph.
@@ -656,7 +658,7 @@ class StudioOverlayPainter {
     final bool hasWeight = !state.isNoScale && state.weightGrams != null;
 
     // Hairline vertical divider separating time (left) and weight (right).
-    const double dividerX = 188.0;
+    final double dividerX = panel.center.dx;
     canvas.drawLine(
       Offset(dividerX, panel.top + 3.8),
       Offset(dividerX, panel.bottom - 3.8),
@@ -672,18 +674,18 @@ class StudioOverlayPainter {
     if (state.isBrewing) {
       // Tiny soft orange active timer dot while brewing (no blur pass).
       canvas.drawCircle(
-        Offset(panel.left + 10.5, panel.center.dy),
+        Offset(panel.left + 9.5, panel.center.dy),
         3.1,
         Paint()..color = BrewV3Colors.accent.withValues(alpha: 0.28),
       );
       canvas.drawCircle(
-        Offset(panel.left + 10.5, panel.center.dy),
+        Offset(panel.left + 9.5, panel.center.dy),
         1.25,
         Paint()..color = BrewV3Colors.accent,
       );
     } else {
       canvas.drawCircle(
-        Offset(panel.left + 10.5, panel.center.dy),
+        Offset(panel.left + 9.5, panel.center.dy),
         1.1,
         Paint()..color = Colors.white.withValues(alpha: 0.28),
       );
@@ -693,9 +695,9 @@ class StudioOverlayPainter {
     _paintGlowingMonoText(
       canvas,
       timeText,
-      x: 158.0,
+      x: (panel.left + dividerX) * 0.5 + 4.0,
       centerY: panel.center.dy + 0.3,
-      fontSize: 10.8,
+      fontSize: 10.6,
       fontWeight: FontWeight.w700,
       color: timeColor,
       glowAlpha: hasTime ? 0.35 : 0.0,
@@ -710,9 +712,9 @@ class StudioOverlayPainter {
     _paintGlowingMonoText(
       canvas,
       weightText,
-      x: 238.5,
+      x: panel.right - 16.5,
       centerY: panel.center.dy + 0.3,
-      fontSize: 11.4,
+      fontSize: 11.2,
       fontWeight: FontWeight.w700,
       color: weightColor,
       glowAlpha: hasWeight ? 0.45 : 0.0,
@@ -721,7 +723,7 @@ class StudioOverlayPainter {
     _paintGlowingMonoText(
       canvas,
       'g',
-      x: 241.0,
+      x: panel.right - 14.0,
       centerY: panel.center.dy + 1.1,
       fontSize: 7.4,
       fontWeight: FontWeight.w600,

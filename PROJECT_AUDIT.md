@@ -753,3 +753,13 @@ D:\DROPA
   - `flutter analyze --no-pub` → **No issues found!**
   - `flutter test --no-pub --timeout 120s` → **214 passed**
   - `flutter build apk --release --no-pub` → **`D:\DROPA\Dropa-v8.apk`** (`60,532,809` bytes, SHA-256 `257C0867C6B71966D9FB96B120D611E18C60BD97A2C15B9CBB5B187CDCF83375`), ลายเซ็น `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` (**ตรงกับ v4–v7** — อัปเดตในแอปได้ทันที)
+
+## 24. v9 — จัดกึ่งกลางจอ OLED ตาชั่ง + ลบถ้วยเล็ก 2 ใบออกจากชุดดำด้าน (2026-12-30)
+
+- **รายการแก้ไขตามที่ผู้ใช้วงในภาพ:**
+  1. **วงสีแดง (จอ OLED ตาชั่งเยื้องขวาเลยขอบตาชั่ง):** ปรับ `BrewStudioGeometry.scaleOledRect` ใน `lib/ui_v3/brew_studio_painter.dart` จาก `Rect.fromLTWH(121.0, 382.8, 136.0, 18.4)` เป็น `Rect.fromLTWH(116.0, 383.5, 128.0, 18.0)` (center `180.0`) และคำนวณตำแหน่งเส้นแบ่ง/เวลา/น้ำหนัก/หน่วยแบบสัมพันธ์กับ `panel` → พอดีกลางกรอบหน้าตาชั่งครบทั้ง 5 ภาพสตูดิโอ
+  2. **วงสีม่วง (ลบถ้วยเล็ก 2 ใบออกจากชุดกาไก่ลำปางดำด้าน):** แทนที่ `assets/images/gear/brew_studio_lampang_black.jpg` และ `assets/images/gear/lampang_black_assembled.png` ด้วยภาพถ่ายสตูดิโอชุดดำด้านหางทองที่ไม่มีถ้วยเล็ก 2 ใบ (จัดสมมาตรกึ่งกลาง) ปรับ `LampangRoosterColorway.blackGold` (`hasCups: false`, subtitle `'ไก่แดง หางสีทอง · เหยือกเข้าชุด'`) และครอบ `ClipRRect` มุมมนในหน้าพรีวิวปรับแต่ง
+- **ผลตรวจ (2026-12-30):**
+  - `flutter analyze --no-pub` → **No issues found!**
+  - `flutter test --no-pub --timeout 120s` → **214 passed**
+  - `flutter build apk --release --no-pub` → **`D:\DROPA\Dropa-v9.apk`** (`60,331,077` bytes, SHA-256 `A1C65C5FA100396CD60C7D6D2628FC24F8F23C07B0B3AC0DAE5032F14C0E09FC`), ลายเซ็น `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` (**ตรงกับ v4–v8** — อัปเดตในแอปได้ทันที)

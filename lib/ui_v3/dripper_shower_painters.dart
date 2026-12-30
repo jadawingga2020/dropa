@@ -287,12 +287,15 @@ class GearLivePreviewStage extends StatelessWidget {
                 right: 18,
                 top: imgTop,
                 height: imgHeight,
-                child: Image.asset(
-                  config.lampangColorway.assembledSideAsset,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.high,
-                  gaplessPlayback: true,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.asset(
+                    config.lampangColorway.assembledSideAsset,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
                 ),
               ),
               if (showShower) ...<Widget>[
