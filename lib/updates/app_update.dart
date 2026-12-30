@@ -223,6 +223,24 @@ class UpdateException implements Exception {
   String toString() => message;
 }
 
+/// Allowed hosts for GitHub Release APK downloads and release pages.
+bool isTrustedUpdateUrl(String rawUrl, {bool allowObjectHosts = true}) {
+  final Uri? uri = Uri.tryParse(rawUrl.trim());
+  if (uri == null || uri.scheme.toLowerCase() != 'https') {
+    return false;
+  }
+  final String host = uri.host.toLowerCase();
+  if (host == 'github.com' || host == 'api.github.com') {
+    return true;
+  }
+  if (allowObjectHosts &&
+      (host == 'objects.githubusercontent.com' ||
+          host.endsWith('.githubusercontent.com'))) {
+    return true;
+  }
+  return false;
+}
+
 /// Downloads and verifies an APK from a GitHub release, reporting progress
 /// from 0.0 to 1.0.
 class AppUpdateService {
@@ -302,6 +320,9 @@ class AppUpdateService {
     if (asset == null) {
       throw const UpdateException('This release does not include an APK.');
     }
+    if (!isTrustedUpdateUrl(asset.downloadUrl)) {
+      throw const UpdateException('Untrusted update download URL.');
+    }
 
     final Directory tempDir = await _tempDirectoryProvider();
     final Directory updatesDir = Directory(
@@ -344,14 +365,18 @@ class AppUpdateService {
     );
     int received = 0;
     bool sinkClosed = false;
+    const int maxApkBytes = 250 * 1024 * 1024;
 
     try {
       await for (final List<int> chunk in response.stream.timeout(
         const Duration(seconds: 60),
       )) {
+        received += chunk.length;
+        if (received > maxApkBytes) {
+          throw const UpdateException('Update file exceeds safe size limit.');
+        }
         sink.add(chunk);
         hashSink.add(chunk);
-        received += chunk.length;
         if (total != null && onProgress != null) {
           onProgress((received / total).clamp(0.0, 1.0));
         }
@@ -443,6 +468,9 @@ class MethodChannelUpdatePlatform implements UpdatePlatform {
 
   @override
   Future<void> openUrl(String url) async {
+    if (!isTrustedUpdateUrl(url, allowObjectHosts: false)) {
+      throw const UpdateException('Untrusted release URL.');
+    }
     final bool opened = await launchUrl(
       Uri.parse(url),
       mode: LaunchMode.externalApplication,

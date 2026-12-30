@@ -53,6 +53,7 @@ class _GuidedLogbookPageState extends State<GuidedLogbookPage> {
   bool _failed = false;
   List<GuidedBrewEntry> _entries = <GuidedBrewEntry>[];
   GuidedBrewEntry? _detail;
+  final TextEditingController _searchCtrl = TextEditingController();
   String _searchQuery = '';
   _LogFilter _filter = _LogFilter.all;
 
@@ -60,6 +61,12 @@ class _GuidedLogbookPageState extends State<GuidedLogbookPage> {
   void initState() {
     super.initState();
     unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -403,6 +410,7 @@ class _GuidedLogbookPageState extends State<GuidedLogbookPage> {
         ),
         TextField(
           key: const Key('guided-log-search'),
+          controller: _searchCtrl,
           onChanged: (String v) => setState(() => _searchQuery = v),
           style: guidedSans(size: 13, color: appearance.textPrimary),
           decoration: InputDecoration(
@@ -412,6 +420,21 @@ class _GuidedLogbookPageState extends State<GuidedLogbookPage> {
               size: 18,
               color: appearance.textSub,
             ),
+            suffixIcon: _searchQuery.isEmpty
+                ? null
+                : IconButton(
+                    key: const Key('guided-log-search-clear'),
+                    tooltip: 'ล้างคำค้นหา',
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: appearance.textSub,
+                    ),
+                    onPressed: () => setState(() {
+                      _searchCtrl.clear();
+                      _searchQuery = '';
+                    }),
+                  ),
             hintText: 'ค้นหาสูตร เมล็ด โรงคั่ว เครื่องบด หรือโน้ต',
             hintStyle: guidedSans(
               size: 12,
@@ -470,10 +493,32 @@ class _GuidedLogbookPageState extends State<GuidedLogbookPage> {
         if (filtered.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 28),
-            child: Text(
-              'ไม่พบรายการที่ตรงกับคำค้นหา',
-              textAlign: TextAlign.center,
-              style: guidedSans(size: 13, color: appearance.textSub),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  'ไม่พบรายการที่ตรงกับคำค้นหา',
+                  textAlign: TextAlign.center,
+                  style: guidedSans(size: 13, color: appearance.textSub),
+                ),
+                const SizedBox(height: 8),
+                TextButton(
+                  key: const Key('guided-log-clear-filter'),
+                  onPressed: () => setState(() {
+                    _searchCtrl.clear();
+                    _searchQuery = '';
+                    _filter = _LogFilter.all;
+                  }),
+                  child: Text(
+                    'ล้างตัวกรอง',
+                    style: guidedSans(
+                      size: 12.5,
+                      weight: FontWeight.w700,
+                      color: appearance.accent,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         for (int i = 0; i < filtered.length; i++)

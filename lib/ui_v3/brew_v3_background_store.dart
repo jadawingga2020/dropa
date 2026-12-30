@@ -185,8 +185,18 @@ class DeviceBrewBackgroundStore implements BrewBackgroundStore {
     return BrewBackgroundSelection.image(file.path);
   }
 
+  static bool _isSafeSingleFileName(String name) {
+    if (name.isEmpty || name == '.' || name == '..') {
+      return false;
+    }
+    if (name.contains('/') || name.contains('\\') || name.contains('..')) {
+      return false;
+    }
+    return true;
+  }
+
   Future<String?> _existingImagePath(String? name) async {
-    if (name == null || name.isEmpty) {
+    if (name == null || !_isSafeSingleFileName(name)) {
       return null;
     }
     final Directory dir = await _docsDir();
@@ -199,7 +209,7 @@ class DeviceBrewBackgroundStore implements BrewBackgroundStore {
     required String? keepName,
   }) async {
     if (previousName == null ||
-        previousName.isEmpty ||
+        !_isSafeSingleFileName(previousName) ||
         previousName == keepName) {
       return;
     }

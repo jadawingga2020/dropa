@@ -2,7 +2,7 @@
 
 **ผู้ช่วยชงกาแฟดริปที่ทำงานร่วมกับตาชั่ง Bluetooth แบบเรียลไทม์ — หน้าจอเดียว ครบทั้งตาชั่ง บลูทูธ โหมดตวงประมาณ และหน้าชงสตูดิโอสมจริงที่สลับกับแบบดั้งเดิมได้**
 
-![Version](https://img.shields.io/badge/version-1.3.0%20v5-E8603A)
+![Version](https://img.shields.io/badge/version-1.3.1%20v6-E8603A)
 ![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS-1F1B18)
 ![Flutter](https://img.shields.io/badge/Flutter-3.50.3-02569B?logo=flutter&logoColor=white)
 
@@ -14,15 +14,15 @@ DROPA คือแอปช่วยชงกาแฟดริปสำหร�
 
 | แพลตฟอร์ม | ไฟล์ | เวอร์ชัน | หมายเหตุ |
 | --- | --- | --- | --- |
-| **Android 7.0+** | [**Dropa-v5.apk**](https://github.com/jadawingga2020/dropa/releases/latest) | 1.3.0 (v5) | 56,005,345 bytes (~53.4 MB) อัปเดตทับ v4 ในแอปได้ทันที |
-| **iOS 15.0+** | build เอง (IPA unsigned) | 1.3.0 (v5) | ดู [docs/ios-build.md](docs/ios-build.md) |
+| **Android 7.0+** | [**Dropa-v6.apk**](https://github.com/jadawingga2020/dropa/releases/latest) | 1.3.1 (v6) | 56,005,457 bytes (~53.4 MB) อัปเดตทับ v4/v5 ในแอปได้ทันที |
+| **iOS 15.0+** | build เอง (IPA unsigned) | 1.3.1 (v6) | ดู [docs/ios-build.md](docs/ios-build.md) |
 
-> ดาวน์โหลดเวอร์ชันล่าสุดได้ที่หน้า **[Releases](https://github.com/jadawingga2020/dropa/releases/latest)** — เวอร์ชันก่อนหน้า `Dropa-v4.apk` (1.2.1), `Dropa-v3.apk` (1.2.0), `Dropa-v2.apk` (1.1.0) และ `Dropa-v1.apk` (1.0.0) ยังคงอยู่ในแท็ก `v4`, `v3`, `v2` และ `v1`
+> ดาวน์โหลดเวอร์ชันล่าสุดได้ที่หน้า **[Releases](https://github.com/jadawingga2020/dropa/releases/latest)** — เวอร์ชันก่อนหน้า `Dropa-v5.apk` (1.3.0), `Dropa-v4.apk` (1.2.1), `Dropa-v3.apk` (1.2.0), `Dropa-v2.apk` (1.1.0) และ `Dropa-v1.apk` (1.0.0) ยังคงอยู่ในแท็ก `v5`, `v4`, `v3`, `v2` และ `v1`
 
 ### ติดตั้งบน Android
 
-1. **ผู้ใช้เดิม (v1/v2/v3):** ถอนการติดตั้งแอปเดิมก่อน **1 ครั้ง** *(เนื่องจาก v4 เซ็นด้วย debug keystore ใหม่หลังลง Windows ใหม่ — รุ่น v5+ จากนี้จะอัปเดตทับ v4 ได้ในแอปปกติ)*
-2. ดาวน์โหลดไฟล์ `Dropa-v4.apk` จากหน้า Releases
+1. **ผู้ใช้เดิม (v1/v2/v3):** ถอนการติดตั้งแอปเดิมก่อน **1 ครั้ง** *(เนื่องจาก v4+ เซ็นด้วย debug keystore ใหม่หลังลง Windows ใหม่ — ผู้ใช้ v4 และ v5 อัปเดตทับเป็น v6 ในแอปได้ทันที)*
+2. ดาวน์โหลดไฟล์ `Dropa-v6.apk` จากหน้า Releases
 3. เปิดไฟล์ที่ดาวน์โหลด แล้วกด **Install**
 4. ถ้าเครื่องถาม ให้อนุญาต **Install unknown apps** ของแอปที่ใช้เปิดไฟล์ (เช่น Chrome หรือ Files)
 5. เปิดแอป DROPA แล้วอนุญาตสิทธิ์ **Bluetooth** (Nearby devices) เมื่อจะใช้โหมดตาชั่งบลูทูธ
@@ -153,13 +153,13 @@ DROPA/
 │  ├─ recipes/dropa_recipes.json
 │  ├─ icon/                     # ไอคอนแอป
 │  └─ reference/                # ภาพอ้างอิงเดิม (สำหรับประวัติ ไม่ได้ bundle เข้าแอป)
-├─ test/                        # 205 tests (BLE, real brew engine, recipes, journal & JPG share, UI v3, themes, updates)
+├─ test/                        # 206 tests (BLE, real brew engine, recipes, journal & JPG share, UI v3, themes, updates)
 ├─ android/                     # Android project (MainActivity.kt + FileProvider)
 ├─ ios/                         # iOS project (Swift Package Manager, bundle com.dropa.dropa)
 ├─ docs/                        # เอกสารออกแบบ, BLE protocol, updates, releases, ios-build
 ├─ codemagic.yaml               # CI workflow: ios-unsigned / ios-release
 ├─ PROJECT_AUDIT.md             # บันทึกการตัดสินใจและประวัติการพัฒนา
-├─ pubspec.yaml                 # version: 1.3.0+5
+├─ pubspec.yaml                 # version: 1.3.1+6
 └─ README.md
 ```
 
@@ -178,7 +178,7 @@ flutter build apk --release
 
 - **Android:** ต้องมี JDK 17+ และ Android SDK (compileSdk 37) — ไฟล์ APK จะอยู่ที่ `build/app/outputs/flutter-apk/app-release.apk`
 - **iOS:** ต้องใช้ macOS + Xcode หรือ build ผ่าน Codemagic workflow `ios-unsigned` (ดู [docs/ios-build.md](docs/ios-build.md))
-- **เวอร์ชัน:** แก้ที่ `pubspec.yaml` (ปัจจุบัน `version: 1.3.0+5`) — ต้องเพิ่มเลข build หลัง `+` ทุกครั้งที่ออกรีลีสใหม่
+- **เวอร์ชัน:** แก้ที่ `pubspec.yaml` (ปัจจุบัน `version: 1.3.1+6`) — ต้องเพิ่มเลข build หลัง `+` ทุกครั้งที่ออกรีลีสใหม่
 - **อัปเดตผ่านอินเทอร์เน็ต:** ขั้นตอนออกรีลีสและข้อควรระวังเรื่องลายเซ็นอยู่ใน [docs/updates.md](docs/updates.md)
 
 ---
@@ -195,7 +195,8 @@ DROPA ตรวจเวอร์ชันใหม่จาก GitHub Releases 
 
 | Build | Version | สรุป |
 | --- | --- | --- |
-| **v5** | **1.3.0** | **สมุดบันทึกกาแฟโฉมใหม่ & แชร์การ์ดสูตรชงเป็นไฟล์ JPG** — เพิ่มไอคอนอุปกรณ์ชงลายเส้น 16 แบบพร้อมหน้าค้นหา (`BrewMethod` / `BrewMethodIcon`), กราฟเรดาร์รสชาติ 5 แกน (กลิ่นหอม/หวาน/เปรี้ยว/ขม/บอดี้), ข้อมูลเมล็ดกาแฟ (โรงคั่ว/Origin/Process/ระดับคั่ว/ราคาต่อกรัม/Cupping/Taste notes) และอุปกรณ์/เบอร์บด (จำค่าล่าสุด), คะแนนรวม 1–10 ควบคู่คำแนะนำทีละอย่าง, รวมบันทึกบลูทูธ/มีตาชั่ง/ค่าประมาณพร้อมค้นหาและกรอง, แก้ไขบันทึกย้อนหลัง และสร้าง/แชร์ **การ์ดสูตรชงไฟล์ `.jpg` คุณภาพสูง** (3 สไตล์: สตูดิโอดำ/กระดาษครีม/มินิมอลขาว + เปิด-ปิดข้อมูลแต่ละส่วนได้) — อัปเดตทับ v4 ในแอปได้ทันที |
+| **v6** | **1.3.1** | **เสริมความปลอดภัย ระบบอัปเดต และความสะดวกในการค้นหา (Audit Fix Release)** — บังคับ `https://` และ allowlist โฮสต์ GitHub ในตัวอัปเดต พร้อมจำกัดขนาดดาวน์โหลด APK ไม่เกิน 250 MB, ตรวจ canonical path และนามสกุล `.apk` ใน `MainActivity.kt` ก่อนเปิด `FileProvider`, ปิด `allowBackup` และ `usesCleartextTraffic` ใน `AndroidManifest.xml`, ป้องกันชื่อไฟล์รูปพื้นหลังไม่ปลอดภัย (`BrewV3BackgroundStore`), แก้ปุ่ม "ลองอีกครั้ง" ในกล่องอัปเดตให้ติดตั้งไฟล์ที่ดาวน์โหลด/ตรวจ SHA-256 ผ่านแล้วได้ทันทีโดยไม่โหลดซ้ำ, เพิ่มปุ่มล้างคำค้นหา (`X`) ในสมุดบันทึกและหน้าเลือกอุปกรณ์ชง รวมถึงปุ่ม "ล้างตัวกรอง" — อัปเดตทับ v4/v5 ในแอปได้ทันที |
+| v5 | 1.3.0 | **สมุดบันทึกกาแฟโฉมใหม่ & แชร์การ์ดสูตรชงเป็นไฟล์ JPG** — เพิ่มไอคอนอุปกรณ์ชงลายเส้น 16 แบบพร้อมหน้าค้นหา (`BrewMethod` / `BrewMethodIcon`), กราฟเรดาร์รสชาติ 5 แกน (กลิ่นหอม/หวาน/เปรี้ยว/ขม/บอดี้), ข้อมูลเมล็ดกาแฟ (โรงคั่ว/Origin/Process/ระดับคั่ว/ราคาต่อกรัม/Cupping/Taste notes) และอุปกรณ์/เบอร์บด (จำค่าล่าสุด), คะแนนรวม 1–10 ควบคู่คำแนะนำทีละอย่าง, รวมบันทึกบลูทูธ/มีตาชั่ง/ค่าประมาณพร้อมค้นหาและกรอง, แก้ไขบันทึกย้อนหลัง และสร้าง/แชร์ **การ์ดสูตรชงไฟล์ `.jpg` คุณภาพสูง** (3 สไตล์: สตูดิโอดำ/กระดาษครีม/มินิมอลขาว + เปิด-ปิดข้อมูลแต่ละส่วนได้) — อัปเดตทับ v4 ในแอปได้ทันที |
 | v4 | 1.2.1 | **ลดดีเลย์ตัวเลขน้ำหนักตาชั่ง Bluetooth และเพิ่มความลื่นหน้าชง** — ขอ Android BLE `highPerformance` connection priority แบบ best-effort หลัง subscribe `FFB0/FFB2`, ผูก listener ก่อนเปิด CCCD, ตัดการอัปเดต UI ซ้ำ 2 รอบต่อ packet, แยก layer เกจ/ระดับน้ำ (60/120 fps) ออกจากตัวเลข/จอ OLED เพื่อลดการ layout ข้อความซ้ำ, ถอด `MaskFilter.blur` ออกจากโหมดสตูดิโอสมจริง, ปรับ `_kVisualSmoothTauSeconds` เป็น `0.022`, และเพิ่มสถิติความถี่รับแพ็กเก็ต (`packetsPerSecond` / `lastPacketIntervalMs` / `maxPacketIntervalMs`) ในหน้าข้อมูลสำหรับนักพัฒนา — **ทดสอบจริงบน Samsung SM_S928B + `MY_SCALE` แล้วผ่าน** *(ต้องถอน v1–v3 ก่อนลง v4 ครั้งเดียวเนื่องจากเปลี่ยน debug keystore)* |
 | v3 | 1.2.0 | **เลือกหน่วยเวลา `วินาที` / `นาที:วิ` ในหน้าแก้ไขโปรไฟล์** — เพิ่มปุ่มสลับหน่วยเวลาในส่วน "ขั้นการริน" มีผลทั้งเวลารวมและเวลาแต่ละขั้น แปลงค่าไป–กลับอัตโนมัติ แสดงค่ากำกับ (`(01:30)` / `(90 วิ)`) ตรวจวินาที `0–59` จำหน่วยที่เลือกไว้ในเครื่อง และบันทึกเป็นจำนวนเต็ม (วินาที) เหมือนเดิมโดยไม่กระทบระบบตาชั่ง/timer/ประวัติการชง |
 | v2 | 1.1.0 | **หน้าชงสตูดิโอสมจริง (Option C)** — ธีมสตูดิโอดำใช้ภาพพื้นหลังสตูดิโอถ่ายสมจริง `assets/images/brew_studio_option_c.jpg` แล้ววาดน้ำกาแฟ/สายริน/ขีดตวง/เส้นเป้า/จอ OLED ตามค่าจริงทับ; ปุ่ม **สมจริง / ดั้งเดิม** สลับหน้าชงเวกเตอร์คลาสสิกและจำค่าไว้; แตะโคมไฟเพื่อหรี่ภาพ; ธีมอื่นยังเป็นแบบดั้งเดิม; อัปเดตภาพหน้าจอและเอกสาร; ระบบอัปเดตในแอปตรวจพบ v2 (build 2) จาก v1 ได้ทันที |
@@ -203,15 +204,16 @@ DROPA ตรวจเวอร์ชันใหม่จาก GitHub Releases 
 
 ดูรายละเอียดทั้งหมดได้ที่ [docs/releases.md](docs/releases.md)
 
-### SHA-256 ของ APK v5
+### SHA-256 ของ APK v6
 
 ```text
-4DD71532EA01C50555A8488B6495A1597678F94D926F227D52247144F44A8DE7
+192D31C7D1AFB83255D10C8CF2D270C6B5A8924BE5868D82DAD5D61ECC61EA45
 ```
 
-(`Dropa-v5.apk` · 56,005,345 bytes · debug signing certificate SHA-256 `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` — ตรงกับ v4)
+(`Dropa-v6.apk` · 56,005,457 bytes · debug signing certificate SHA-256 `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` — ตรงกับ v4 และ v5)
 
 APK รุ่นก่อนหน้า:
+- v5 (`Dropa-v5.apk` · 56,005,345 bytes · SHA-256 `4DD71532EA01C50555A8488B6495A1597678F94D926F227D52247144F44A8DE7`) อยู่ในแท็ก `v5`
 - v4 (`Dropa-v4.apk` · 54,889,865 bytes · SHA-256 `1DD3DB1A2387EB5B438BC9BE6713D4D3E8AFC215DD488B356A76411961F512A8`) อยู่ในแท็ก `v4`
 - v3 (`Dropa-v3.apk` · 54,889,865 bytes · SHA-256 `38F090DB8DA5894089749C078634655549E6A453F0DAE528F0060E2B724BEB32`) อยู่ในแท็ก `v3`
 - v2 (`Dropa-v2.apk` · 54,775,173 bytes · SHA-256 `5C4C7DDFF1EE92DAA97878D6CFA37699B30E24904A0A170E42914F4D9949DB04`) อยู่ในแท็ก `v2`

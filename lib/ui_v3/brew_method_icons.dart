@@ -437,7 +437,14 @@ class BrewMethodPickerSheet extends StatefulWidget {
 }
 
 class _BrewMethodPickerSheetState extends State<BrewMethodPickerSheet> {
+  final TextEditingController _searchCtrl = TextEditingController();
   String _query = '';
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -506,6 +513,7 @@ class _BrewMethodPickerSheetState extends State<BrewMethodPickerSheet> {
               ),
               TextField(
                 key: const Key('brew-method-search'),
+                controller: _searchCtrl,
                 onChanged: (String v) => setState(() => _query = v),
                 style: BrewV3Typography.sans(fontSize: 13, color: a.sheetText),
                 decoration: InputDecoration(
@@ -515,6 +523,20 @@ class _BrewMethodPickerSheetState extends State<BrewMethodPickerSheet> {
                     size: 18,
                     color: a.sheetSubText,
                   ),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'ล้างคำค้นหา',
+                          icon: Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: a.sheetSubText,
+                          ),
+                          onPressed: () => setState(() {
+                            _searchCtrl.clear();
+                            _query = '';
+                          }),
+                        ),
                   hintText: 'ค้นหาอุปกรณ์ เช่น V60, Origami, AeroPress',
                   hintStyle: BrewV3Typography.sans(
                     fontSize: 12.5,

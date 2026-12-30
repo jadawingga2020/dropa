@@ -694,3 +694,21 @@ D:\DROPA
   - `flutter analyze` → **No issues found!**
   - `flutter test --timeout 120s` → **205 passed**
   - `flutter build apk --release` → **`D:\DROPA\Dropa-v5.apk`** (`56,005,345` bytes, SHA-256 `4DD71532EA01C50555A8488B6495A1597678F94D926F227D52247144F44A8DE7`), ลายเซ็น `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` (**ตรงกับ v4** — อัปเดตในแอปได้ทันที)
+
+## 21. v6 — ตรวจสอบความปลอดภัย บัค และ UX/UI (2026-12-30)
+
+- **ขอบเขต:** ตรวจสอบความปลอดภัย (Android manifest, FileProvider, updater URL/size, local file path handling), บัคในการจัดการสถานะ/ข้อผิดพลาด และ UX/UI ของช่องค้นหา/ตัวกรองใน DROPA โดยคงหลักการ BLE อ่านอย่างเดียว (`FFB0/FFB2` เท่านั้น, บล็อก `F000FFC0`, ไม่มีคำสั่งเขียน/Tare)
+- **การแก้ไขทั้ง 6 จุด:**
+  1. `lib/updates/app_update.dart` — เพิ่ม `isTrustedUpdateUrl(rawUrl, {allowObjectHosts})` บังคับ `https://` และ allowlist โฮสต์ GitHub (`github.com`, `api.github.com`, `objects.githubusercontent.com`, `*.githubusercontent.com`) ใช้ทั้งใน `downloadApk` และ `openUrl` พร้อมจำกัดขนาดดาวน์โหลด `maxApkBytes = 250 * 1024 * 1024` (250 MB)
+  2. `android/app/src/main/kotlin/com/dropa/dropa/MainActivity.kt` — เพิ่มการตรวจ `File(path).canonicalFile` ก่อนเปิด `FileProvider` ให้แน่ใจว่าอยู่ภายใต้ `cacheDir/updates`, `filesDir/updates` หรือ `externalCacheDir/updates` และลงท้าย `.apk`
+  3. `android/app/src/main/AndroidManifest.xml` — ตั้ง `android:allowBackup="false"` และ `android:usesCleartextTraffic="false"`
+  4. `lib/ui_v3/brew_v3_background_store.dart` — เพิ่ม `_isSafeSingleFileName()` ปฏิเสธชื่อไฟล์ว่าง, `.`, `..`, `/`, `\` ใน `_existingImagePath` และ `_deletePreviousImage`
+  5. `lib/updates/update_dialog.dart` — แก้ปุ่มหลักสถานะ error ("ลองอีกครั้ง") ให้เรียก `update.installDownloaded` เมื่อ `update.downloadedPath != null` แทนการดาวน์โหลดไฟล์ที่ตรวจ SHA-256 ผ่านแล้วซ้ำ
+  6. `lib/ui_v3/guided_logbook_page.dart` และ `lib/ui_v3/brew_method_icons.dart` — เพิ่ม `TextEditingController _searchCtrl` (dispose ครบถ้วน) และปุ่มล้างคำค้นหา (`X`) ในช่องค้นหา (รวมปุ่ม "ล้างตัวกรอง" เมื่อผลกรองว่างใน `GuidedLogbookPage`, key `guided-log-search-clear` และ `guided-log-clear-filter`)
+- **การทดสอบและเวอร์ชัน:**
+  - `test/updates/app_update_test.dart` — เปลี่ยน URL ทดสอบเป็นโดเมน GitHub ที่เชื่อถือได้ และเพิ่มเทสต์ `isTrustedUpdateUrl enforces HTTPS and GitHub hosts`
+  - `pubspec.yaml` — bump `version: 1.3.1+6`
+- **ผลตรวจ (2026-12-30):**
+  - `flutter analyze` → **No issues found!**
+  - `flutter test --timeout 120s` → **206 passed**
+  - `flutter build apk --release` → **`D:\DROPA\Dropa-v6.apk`** (`56,005,457` bytes, SHA-256 `192D31C7D1AFB83255D10C8CF2D270C6B5A8924BE5868D82DAD5D61ECC61EA45`), ลายเซ็น `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` (**ตรงกับ v4 และ v5** — อัปเดตในแอปได้ทันที)

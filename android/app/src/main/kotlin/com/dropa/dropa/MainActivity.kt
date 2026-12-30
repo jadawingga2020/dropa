@@ -53,7 +53,19 @@ class MainActivity : FlutterActivity() {
                             result.error("INVALID_PATH", "APK path is missing", null)
                             return@setMethodCallHandler
                         }
-                        val file = File(path)
+                        val file = File(path).canonicalFile
+                        val allowedDirs = listOfNotNull(
+                            File(cacheDir, "updates").canonicalFile,
+                            File(filesDir, "updates").canonicalFile,
+                            externalCacheDir?.let { File(it, "updates").canonicalFile },
+                        )
+                        val isAllowedLocation = allowedDirs.any { dir ->
+                            file.path.startsWith(dir.path + File.separator)
+                        }
+                        if (!isAllowedLocation || !file.name.lowercase().endsWith(".apk")) {
+                            result.error("INVALID_PATH", "APK path is outside the updates directory", null)
+                            return@setMethodCallHandler
+                        }
                         if (!file.exists()) {
                             result.error("FILE_NOT_FOUND", "APK file was not found", null)
                             return@setMethodCallHandler

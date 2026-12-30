@@ -55,7 +55,8 @@ UpdateInfo _info({int build = 2, String label = 'v2', String? digest}) {
     semanticVersion: const <int>[1, 1, 0],
     apkAsset: ReleaseAsset(
       name: 'Dropa-v2.apk',
-      downloadUrl: 'https://example.com/Dropa-v2.apk',
+      downloadUrl:
+          'https://github.com/jadawingga2020/dropa/releases/download/v2/Dropa-v2.apk',
       sizeBytes: 1024,
       sha256: digest ?? _v2Digest,
     ),
@@ -220,6 +221,42 @@ void main() {
         'https://github.com/jadawingga2020/dropa/releases/latest',
       );
     });
+
+    test('isTrustedUpdateUrl enforces HTTPS and GitHub hosts', () {
+      expect(
+        isTrustedUpdateUrl(
+          'https://github.com/jadawingga2020/dropa/releases/download/v5/Dropa-v5.apk',
+        ),
+        isTrue,
+      );
+      expect(
+        isTrustedUpdateUrl(
+          'https://objects.githubusercontent.com/github-production-release-asset/123',
+        ),
+        isTrue,
+      );
+      expect(
+        isTrustedUpdateUrl(
+          'http://github.com/jadawingga2020/dropa/releases/download/v5/Dropa-v5.apk',
+        ),
+        isFalse,
+      );
+      expect(
+        isTrustedUpdateUrl('https://evil.example/Dropa-v5.apk'),
+        isFalse,
+      );
+      expect(
+        isTrustedUpdateUrl(
+          'https://objects.githubusercontent.com/file.apk',
+          allowObjectHosts: false,
+        ),
+        isFalse,
+      );
+      expect(
+        isTrustedUpdateUrl('https://fakegithub.com/Dropa-v5.apk'),
+        isFalse,
+      );
+    });
   });
 
   group('version comparison', () {
@@ -361,7 +398,10 @@ void main() {
         });
 
         final _StubClient client = _StubClient((http.BaseRequest request) async {
-          expect(request.url.toString(), 'https://example.com/Dropa-v2.apk');
+          expect(
+            request.url.toString(),
+            'https://github.com/jadawingga2020/dropa/releases/download/v2/Dropa-v2.apk',
+          );
           expect(request.headers['User-Agent'], 'DROPA/v2');
           return http.StreamedResponse(
             Stream<List<int>>.fromIterable(chunks),

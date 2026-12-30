@@ -301,7 +301,9 @@ class _UpdateDialog extends StatelessWidget {
               ),
               TextButton(
                 key: const Key('update-dialog-primary'),
-                onPressed: update.downloadAndInstall,
+                onPressed: update.downloadedPath != null
+                    ? update.installDownloaded
+                    : update.downloadAndInstall,
                 child: Text(
                   'ลองอีกครั้ง',
                   style: _text(
