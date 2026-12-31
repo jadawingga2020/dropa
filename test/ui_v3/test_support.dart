@@ -15,18 +15,29 @@ import 'package:dropa/ui_v3/brew_v3_tokens.dart';
 /// HTML asks for "Noto Sans Thai"/system-ui, which is not bundled in the
 /// project, so Latin/Thai glyph shapes differ slightly from the target image.
 Future<void> loadBrewV3TestFonts() async {
-  final bool sans = await _loadFamily(
+  final bool sans = await _loadFirstExistingFamily(
     'BrewTestSans',
-    const <String>[
-      r'C:\Windows\Fonts\tahoma.ttf',
-      r'C:\Windows\Fonts\tahomabd.ttf',
+    const <List<String>>[
+      // Windows system fonts (Thai + Latin)
+      <String>[r'C:\Windows\Fonts\tahoma.ttf', r'C:\Windows\Fonts\tahomabd.ttf'],
+      // macOS system fonts (Codemagic CI / local macOS)
+      <String>[
+        '/System/Library/Fonts/Supplemental/Tahoma.ttf',
+        '/System/Library/Fonts/Supplemental/Tahoma Bold.ttf',
+      ],
+      <String>['/System/Library/Fonts/Supplemental/Arial Unicode.ttf'],
+      <String>['/System/Library/Fonts/Helvetica.ttc'],
     ],
   );
-  final bool mono = await _loadFamily(
+  final bool mono = await _loadFirstExistingFamily(
     'BrewTestMono',
-    const <String>[
-      r'C:\Windows\Fonts\consola.ttf',
-      r'C:\Windows\Fonts\consolab.ttf',
+    const <List<String>>[
+      <String>[
+        r'C:\Windows\Fonts\consola.ttf',
+        r'C:\Windows\Fonts\consolab.ttf',
+      ],
+      <String>['/System/Library/Fonts/Supplemental/Courier New.ttf'],
+      <String>['/System/Library/Fonts/Menlo.ttc'],
     ],
   );
   // Material icons (BackButton, expand chevrons) use the `MaterialIcons`
@@ -71,6 +82,24 @@ Future<void> _loadMaterialIcons() async {
       return;
     }
   }
+}
+
+Future<bool> _loadFirstExistingFamily(
+  String family,
+  List<List<String>> candidateGroups,
+) async {
+  for (final List<String> group in candidateGroups) {
+    final List<String> existing = group
+        .where((String p) => File(p).existsSync())
+        .toList();
+    if (existing.isEmpty) continue;
+    try {
+      if (await _loadFamily(family, existing)) return true;
+    } catch (_) {
+      // Try next system font candidate group.
+    }
+  }
+  return false;
 }
 
 Future<bool> _loadFamily(String family, List<String> paths) async {

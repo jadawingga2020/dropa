@@ -919,24 +919,30 @@ class BrewShareCardWidget extends StatelessWidget {
                 const SizedBox(height: 12),
                 Row(
                   children: <Widget>[
-                    Text(
-                      'ชงด้วย DROPA · Smart Drip Companion',
-                      style: BrewV3Typography.sans(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w600,
-                        color: p.subInk.withValues(alpha: 0.78),
+                    Expanded(
+                      child: Text(
+                        'ชงด้วย DROPA · Smart Drip Companion',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: BrewV3Typography.sans(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w600,
+                          color: p.subInk.withValues(alpha: 0.78),
+                        ),
                       ),
                     ),
-                    const Spacer(),
-                    if (entry.noScale)
+                    if (entry.noScale) ...<Widget>[
+                      const SizedBox(width: 8),
                       Text(
                         kGuidedApproxLabel,
+                        maxLines: 1,
                         style: BrewV3Typography.sans(
                           fontSize: 9.5,
                           fontWeight: FontWeight.w700,
                           color: p.accent,
                         ),
                       ),
+                    ],
                   ],
                 ),
               ],
