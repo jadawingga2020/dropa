@@ -786,4 +786,26 @@ D:\DROPA
 - **ผลตรวจ (2026-12-30):**
   - `flutter analyze --no-pub` → **No issues found!**
   - `flutter test --no-pub --timeout 120s` → **214 passed**
-  - `flutter build apk --release --no-pub` → **`D:\DROPA\Dropa-v11.apk`** (`60,414,860` bytes, SHA-256 `D2956EC4A9F8C3DCE035FFD3B6F48112A2AAC868A4D452F105BB887FA12784B7`), ลายเซ็น `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` (**ตรงกับ v4–v10** — อัปเดตในแอปได้ทันที)
+  - `flutter build apk --release` → **`D:\DROPA\Dropa-v11.apk`** (`60,414,860` bytes, SHA-256 `D2956EC4A9F8C3DCE035FFD3B6F48112A2AAC868A4D452F105BB887FA12784B7`), ลายเซ็น `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` (**ตรงกับ v4–v10** — อัปเดตในแอปได้ทันที)
+
+## 27. v12 — ของขวัญปีใหม่ 2027: อนิเมะชั่นครบทุกชุด 25 แบบ, สวิตช์ใส่ผงกาแฟ, จับคู่อิสระ & ตรวจความปลอดภัย (2026-12-31)
+
+- **รายการพัฒนาและแก้ไขครบตามที่ผู้ใช้ร้องขอ:**
+  1. **เติมกระดาษกรองและผงกาแฟในดริปเปอร์แก้วใสแบบสวิตช์:** อัปเดต `brew_studio_clear_switch.jpg` และเพิ่ม `clear_switch_dripper_filled.png` (เห็นกระดาษกรองสีขาวและผงกาแฟคั่วเปียกผ่านร่องเกลียวแก้วใสอย่างสมจริง เหยือกด้านล่างว่างเพื่อให้อนิเมะชั่นวาดทับ)
+  2. **แยกเลือกดริปเปอร์และเหยือกดริปกาแฟอิสระ (`5 × 5 = 25` แบบ):** เพิ่ม `DripperOption` และ `ServerOption` ใน `lib/gear/dripper_shower_models.dart` (`BrewGearConfig.pair`, `withDripper`, `withServer`, backward-compatible JSON สำหรับ v7–v11) พร้อมภาพตัดขอบสะอาด: `lampang_*_cone.png` (ไม่มีจานฐาน), `walnut_collar.png`, `clear_glass_server_cutout.png` (ไร้ฝ้ากรอบ), `standard_v60_dripper_cutout.png`, `standard_glass_server_cutout.png` และสร้าง `lampang_black_assembled.png` โปร่งใสใหม่
+  3. **ใส่อนิเมะชั่นชงสดครบทุกดริปเปอร์และเหยือก (ทั้งโหมดสมจริง, ดั้งเดิม และหน้าเลือก):**
+     - `lib/ui_v3/brew_studio_painter.dart` — เพิ่ม `ServerLiquidProfile` (`optionC`, `clearSwitchStudio`, `clearGlassCutout`, `standardGlassCutout`), `paintCeramicLevelGauge` (หลอดแก้ววัดระดับสีอำพัน `100/200/300 g` + เส้นเป้าเขียว + หยดกาแฟเคลื่อนไหวสำหรับเหยือกเซรามิกกาไก่) และ `paintSteamWisps` (ไอน้ำร้อนลอยเหนือดริปเปอร์)
+     - `lib/ui_v3/brew_v3_view.dart` — ผูกอนิเมะชั่นกับทั้ง `visuals` (60/120 fps ใน `BrewV3Screen`) และ `phaseTurns`
+     - `lib/ui_v3/dripper_shower_customizer_page.dart` — `_AnimatedPreviewStage` แสดงอนิเมะชั่นสดทุกคู่และรองรับ `MediaQuery.disableAnimationsOf`
+  4. **ตรวจสอบความปลอดภัย & แก้บัค/UX:**
+     - `lib/updates/app_update.dart` — บังคับตรวจ redirect hop ทุกขั้น (สูงสุด 5 hop) ด้วย `isTrustedUpdateUrl` และตัดจุดนำหน้าชื่อไฟล์ `_safeFileName`
+     - `lib/brew/brew_history_store.dart` — ป้องกันรายการประวัติเสีย 1 รายการทำให้หายทั้งลิสต์, ตรวจ `isFinite` และจำกัดขนาด `samples` ≤ 5,000
+     - `lib/ui_v3/brew_v3_background_store.dart` — ตรวจ `_isSafeSingleFileName` ตอน `saveBackground` และจำกัดขนาดไฟล์ภาพพื้นหลัง 25 MB
+     - `lib/journal/brew_card_exporter.dart` — ตรวจ `brew_cards` containment และจำกัดขนาด capture ≤ 4096×4096 px
+     - แก้ป้าย `"ชุดดริปเปอร์และชาวเวอร์"` ที่ค้างใน `lib/ui_v3/guided_logbook_page.dart`, แก้คำบรรทัดตกใน `dripper_shower_customizer_page.dart`, และปรับ subtitle ใน `lib/ui_v3/scale_mode_pages.dart`
+  5. **การทดสอบ & Release:**
+     - `test/gear/dripper_shower_models_test.dart`, `test/gear/dripper_shower_ui_test.dart` (ทดสอบครบ 25 แบบ, migration และเรนเดอร์ตรวจ 12 ภาพ) และ `test/updates/app_update_test.dart` (redirect block test)
+     - `pubspec.yaml` — bump `version: 1.6.0+12`
+     - `flutter analyze --no-pub --no-version-check` → **No issues found!**
+     - `flutter test --no-pub --no-version-check --timeout 120s` → **216 passed!**
+     - `flutter build apk --release --no-pub --no-version-check` → **`D:\DROPA\Dropa-v12.apk`** (`61,256,426` bytes, SHA-256 `E03BC14E44B5E41AE672C0D76F7E7595C440E2EFF84A28F02827150F6D32FC33`), ลายเซ็น `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` (**ตรงกับ v4–v11** — อัปเดตในแอปได้ทันที)

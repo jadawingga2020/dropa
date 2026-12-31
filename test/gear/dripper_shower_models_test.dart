@@ -9,8 +9,64 @@ void main() {
     expect(LampangRoosterColorway.whiteSpeckled.hasCups, isFalse);
     expect(LampangRoosterColorway.creamGlossy.hasCups, isFalse);
 
+    expect(DripperOption.values.length, 5);
+    expect(ServerOption.values.length, 5);
     expect(DripperStyle.values.length, 10);
     expect(ShowerStyle.values.length, 10);
+  });
+
+  test('dripper and server mix freely across all 25 combinations', () {
+    int count = 0;
+    for (final DripperOption d in DripperOption.values) {
+      for (final ServerOption s in ServerOption.values) {
+        final BrewGearConfig cfg = BrewGearConfig.pair(dripper: d, server: s);
+        expect(cfg.activeDripper, d);
+        expect(cfg.activeServer, s);
+        final BrewGearConfig restored = BrewGearConfig.fromJson(cfg.toJson());
+        expect(restored.activeDripper, d);
+        expect(restored.activeServer, s);
+        expect(restored.studioSceneAsset, isNotEmpty);
+        count++;
+      }
+    }
+    expect(count, 25);
+
+    // Changing only dripper keeps server unchanged; changing only server keeps dripper.
+    final BrewGearConfig start = BrewGearConfig.lampang(
+      LampangRoosterColorway.whiteSpeckled,
+    );
+    final BrewGearConfig withGlass = start.withServer(ServerOption.clearGlass);
+    expect(withGlass.activeDripper, DripperOption.lampangWhite);
+    expect(withGlass.activeServer, ServerOption.clearGlass);
+    expect(withGlass.isMixedSet, isTrue);
+    expect(withGlass.hasGlassServer, isTrue);
+    expect(withGlass.shortSummary, contains('ขาวลายจุด'));
+    expect(withGlass.shortSummary, contains('เหยือกแก้วใส'));
+
+    final BrewGearConfig switchOnBlack = withGlass.withDripper(
+      DripperOption.clearSwitch,
+    ).withServer(ServerOption.lampangBlack);
+    expect(switchOnBlack.activeDripper, DripperOption.clearSwitch);
+    expect(switchOnBlack.activeServer, ServerOption.lampangBlack);
+    expect(switchOnBlack.hasGlassServer, isFalse);
+
+    // Legacy v11 JSON without dripperOption/serverOption migrates cleanly.
+    final BrewGearConfig legacyClear = BrewGearConfig.fromJson(
+      <String, Object?>{'isClearGlassEdition': true},
+    );
+    expect(legacyClear.activeDripper, DripperOption.clearSwitch);
+    expect(legacyClear.activeServer, ServerOption.clearGlass);
+    expect(legacyClear.isClearSwitchPair, isTrue);
+
+    final BrewGearConfig legacyLampang = BrewGearConfig.fromJson(
+      <String, Object?>{
+        'isLampangEdition': true,
+        'lampangColorway': 'lampang_black',
+      },
+    );
+    expect(legacyLampang.activeDripper, DripperOption.lampangBlack);
+    expect(legacyLampang.activeServer, ServerOption.lampangBlack);
+    expect(legacyLampang.isMatchedLampangPair, isTrue);
   });
 
   test('simulated flow changes meaningfully with dripper and shower settings', () {

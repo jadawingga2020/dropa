@@ -56,31 +56,66 @@ class BrewHistoryRecord {
   };
 
   factory BrewHistoryRecord.fromJson(Map<String, Object?> map) {
+    const int maxSamplesPerRecord = 5000;
     final List<Object?> rawSamples =
         (map['samples'] as List<Object?>?) ?? const <Object?>[];
     final List<BrewChartSample> samples = <BrewChartSample>[];
     for (final Object? entry in rawSamples) {
+      if (samples.length >= maxSamplesPerRecord) break;
       if (entry is List && entry.length >= 3) {
-        samples.add(
-          BrewChartSample(
-            elapsed: Duration(milliseconds: (entry[0] as num).round()),
-            weightGrams: (entry[1] as num).toDouble(),
-            flowGramsPerSecond: (entry[2] as num).toDouble(),
-          ),
-        );
+        final Object? e0 = entry[0];
+        final Object? e1 = entry[1];
+        final Object? e2 = entry[2];
+        if (e0 is num && e1 is num && e2 is num &&
+            e0.isFinite && e1.isFinite && e2.isFinite) {
+          samples.add(
+            BrewChartSample(
+              elapsed: Duration(milliseconds: e0.round().clamp(0, 86400000)),
+              weightGrams: e1.toDouble().clamp(-5000.0, 10000.0),
+              flowGramsPerSecond: e2.toDouble().clamp(-500.0, 500.0),
+            ),
+          );
+        }
       }
     }
+    final Object? rawId = map['id'];
+    final String id = (rawId is String && rawId.isNotEmpty)
+        ? rawId
+        : 'brew_${DateTime.now().microsecondsSinceEpoch}';
+    final DateTime parsedTime =
+        (map['finished_at'] is String
+            ? DateTime.tryParse(map['finished_at']! as String)
+            : null) ??
+        DateTime.now();
+    final num? rawDose = map['dose_g'] is num && (map['dose_g']! as num).isFinite
+        ? map['dose_g']! as num
+        : null;
+    final num? rawTarget =
+        map['target_g'] is num && (map['target_g']! as num).isFinite
+        ? map['target_g']! as num
+        : null;
+    final num rawFinal =
+        map['final_weight_g'] is num &&
+            (map['final_weight_g']! as num).isFinite
+        ? map['final_weight_g']! as num
+        : 0;
+    final num rawElapsed =
+        map['elapsed_ms'] is num && (map['elapsed_ms']! as num).isFinite
+        ? map['elapsed_ms']! as num
+        : 0;
     return BrewHistoryRecord(
-      id: map['id']! as String,
-      finishedAt: DateTime.parse(map['finished_at']! as String).toLocal(),
-      recipeId: map['recipe_id'] as String?,
-      recipeName: (map['recipe_name'] as String?) ?? 'ชงอิสระ',
-      doseGrams: (map['dose_g'] as num?)?.toDouble(),
-      targetGrams: (map['target_g'] as num?)?.toDouble(),
-      finalWeightGrams: ((map['final_weight_g'] as num?) ?? 0).toDouble(),
-      elapsed: Duration(milliseconds: ((map['elapsed_ms'] as num?) ?? 0).round()),
-      completed: (map['completed'] as bool?) ?? false,
-      hadDisconnect: (map['had_disconnect'] as bool?) ?? false,
+      id: id,
+      finishedAt: parsedTime.toLocal(),
+      recipeId: map['recipe_id'] is String ? map['recipe_id']! as String : null,
+      recipeName: (map['recipe_name'] is String && (map['recipe_name']! as String).isNotEmpty)
+          ? map['recipe_name']! as String
+          : 'ชงอิสระ',
+      doseGrams: rawDose?.toDouble().clamp(0.0, 500.0),
+      targetGrams: rawTarget?.toDouble().clamp(0.0, 5000.0),
+      finalWeightGrams: rawFinal.toDouble().clamp(-5000.0, 10000.0),
+      elapsed: Duration(milliseconds: rawElapsed.round().clamp(0, 86400000)),
+      completed: map['completed'] == true,
+      hadDisconnect: map['had_disconnect'] == true,
       samples: List<BrewChartSample>.unmodifiable(samples),
     );
   }
@@ -113,13 +148,18 @@ class SharedPreferencesBrewHistoryStore implements BrewHistoryStore {
       }
       final List<BrewHistoryRecord> out = <BrewHistoryRecord>[];
       for (final Object? item in decoded) {
+        if (out.length >= maxRecords) break;
         if (item is Map) {
-          out.add(
-            BrewHistoryRecord.fromJson(<String, Object?>{
-              for (final MapEntry<Object?, Object?> e in item.entries)
-                if (e.key is String) e.key! as String: e.value,
-            }),
-          );
+          try {
+            out.add(
+              BrewHistoryRecord.fromJson(<String, Object?>{
+                for (final MapEntry<Object?, Object?> e in item.entries)
+                  if (e.key is String) e.key! as String: e.value,
+              }),
+            );
+          } catch (_) {
+            // Skip malformed single record without losing the rest of history.
+          }
         }
       }
       return out;

@@ -17,12 +17,223 @@ const String kBrewStudioEmptyScaleAsset =
 /// Clear Glass Immersion Switch Dripper + Clear Glass Range Server assets.
 const String kClearSwitchDripperSideAsset =
     'assets/images/gear/clear_switch_dripper_side.jpg';
+const String kClearSwitchDripperFilledSideAsset =
+    'assets/images/gear/clear_switch_dripper_filled.png';
 const String kClearSwitchDripperTopAsset =
     'assets/images/gear/clear_switch_dripper_top.jpg';
 const String kClearGlassServerAsset =
     'assets/images/gear/clear_glass_server.jpg';
+const String kClearGlassServerCutoutAsset =
+    'assets/images/gear/clear_glass_server_cutout.png';
 const String kBrewStudioClearSwitchAsset =
     'assets/images/gear/brew_studio_clear_switch.jpg';
+
+/// Standard studio V60 glass dripper & curved glass server cutouts for free
+/// mix-and-match compositions over [kBrewStudioEmptyScaleAsset].
+const String kStandardV60DripperCutoutAsset =
+    'assets/images/gear/standard_v60_dripper_cutout.png';
+const String kStandardGlassServerCutoutAsset =
+    'assets/images/gear/standard_glass_server_cutout.png';
+
+/// Clean standalone dark-walnut collar ring seated under Lampang ceramic cones.
+const String kWalnutCollarAsset = 'assets/images/gear/walnut_collar.png';
+
+/// Independently selectable dripper models (5 options).
+enum DripperOption {
+  standardV60(
+    id: 'standard_v60',
+    label: 'ชุดแก้วมาตรฐาน (V60 สตูดิโอ)',
+    shortLabel: 'V60 แก้วใส',
+    subtitle: 'แก้วใสร่องเกลียวพร้อมกระดาษกรองและผงกาแฟ',
+    sideAsset: kStandardV60DripperCutoutAsset,
+    topAsset: null,
+    isLampang: false,
+    lampangColorway: null,
+    needsWalnutCollar: false,
+    baseFlowFactor: 1.08,
+  ),
+  clearSwitch(
+    id: 'clear_switch',
+    label: 'แก้วใสแบบสวิตช์',
+    shortLabel: 'แก้วใสสวิตช์',
+    subtitle: 'แก้วบอโรซิลิเกตร่องเกลียว พร้อมกระดาษกรองและผงกาแฟ · ฐานซิลิโคนดำ',
+    sideAsset: kClearSwitchDripperFilledSideAsset,
+    topAsset: kClearSwitchDripperTopAsset,
+    isLampang: false,
+    lampangColorway: null,
+    needsWalnutCollar: false,
+    baseFlowFactor: 0.96,
+  ),
+  lampangWhite(
+    id: 'lampang_white',
+    label: 'กาไก่ลำปาง · ขาวด้านลายจุด',
+    shortLabel: 'กาไก่ขาวลายจุด',
+    subtitle: 'เซรามิกพู่กันไทย ขาวด้านลายจุด ไก่แดงหางดำ',
+    sideAsset: 'assets/images/gear/lampang_white_cone.png',
+    topAsset: 'assets/images/gear/lampang_white_dripper_top.png',
+    isLampang: true,
+    lampangColorway: LampangRoosterColorway.whiteSpeckled,
+    needsWalnutCollar: true,
+    baseFlowFactor: 1.12,
+  ),
+  lampangCream(
+    id: 'lampang_cream',
+    label: 'กาไก่ลำปาง · ครีมเคลือบเงา',
+    shortLabel: 'กาไก่ครีมขอบแดง',
+    subtitle: 'เซรามิกพู่กันไทย ครีมเงาขอบแดง ไก่แดงหางดำ',
+    sideAsset: 'assets/images/gear/lampang_cream_cone.png',
+    topAsset: 'assets/images/gear/lampang_cream_dripper_top.png',
+    isLampang: true,
+    lampangColorway: LampangRoosterColorway.creamGlossy,
+    needsWalnutCollar: true,
+    baseFlowFactor: 1.12,
+  ),
+  lampangBlack(
+    id: 'lampang_black',
+    label: 'กาไก่ลำปาง · ดำด้านหางทอง',
+    shortLabel: 'กาไก่ดำหางทอง',
+    subtitle: 'เซรามิกพู่กันไทย ดำด้าน ไก่แดงหางสีทอง',
+    sideAsset: 'assets/images/gear/lampang_black_cone.png',
+    topAsset: 'assets/images/gear/lampang_black_dripper_top.png',
+    isLampang: true,
+    lampangColorway: LampangRoosterColorway.blackGold,
+    needsWalnutCollar: true,
+    baseFlowFactor: 1.12,
+  );
+
+  const DripperOption({
+    required this.id,
+    required this.label,
+    required this.shortLabel,
+    required this.subtitle,
+    required this.sideAsset,
+    required this.topAsset,
+    required this.isLampang,
+    required this.lampangColorway,
+    required this.needsWalnutCollar,
+    required this.baseFlowFactor,
+  });
+
+  final String id;
+  final String label;
+  final String shortLabel;
+  final String subtitle;
+  final String sideAsset;
+  final String? topAsset;
+  final bool isLampang;
+  final LampangRoosterColorway? lampangColorway;
+  final bool needsWalnutCollar;
+  final double baseFlowFactor;
+
+  static DripperOption fromId(String? id) {
+    for (final DripperOption option in DripperOption.values) {
+      if (option.id == id) return option;
+    }
+    return DripperOption.standardV60;
+  }
+
+  static DripperOption fromLampangColorway(LampangRoosterColorway c) =>
+      switch (c) {
+        LampangRoosterColorway.whiteSpeckled => DripperOption.lampangWhite,
+        LampangRoosterColorway.creamGlossy => DripperOption.lampangCream,
+        LampangRoosterColorway.blackGold => DripperOption.lampangBlack,
+      };
+}
+
+/// Independently selectable coffee server / carafe models (5 options).
+enum ServerOption {
+  standardGlass(
+    id: 'standard_glass',
+    label: 'เหยือกแก้วมาตรฐาน (V60 สตูดิโอ)',
+    shortLabel: 'เหยือกแก้ว V60',
+    subtitle: 'เหยือกแก้วบอโรซิลิเกตทรงโค้ง เห็นระดับกาแฟเรืองแสง',
+    previewAsset: kStandardGlassServerCutoutAsset,
+    cutoutAsset: kStandardGlassServerCutoutAsset,
+    isGlass: true,
+    isLampang: false,
+    lampangColorway: null,
+  ),
+  clearGlass(
+    id: 'clear_glass',
+    label: 'เหยือกแก้วใส · ขีด 300/400/500 ml',
+    shortLabel: 'เหยือกแก้วใส',
+    subtitle: 'แก้วบอโรซิลิเกตทรงคางหมูฐานกว้าง หูจับเหลี่ยมตรง เห็นระดับกาแฟชัด',
+    previewAsset: kClearGlassServerAsset,
+    cutoutAsset: kClearGlassServerCutoutAsset,
+    isGlass: true,
+    isLampang: false,
+    lampangColorway: null,
+  ),
+  lampangWhite(
+    id: 'lampang_white',
+    label: 'เหยือกกาไก่ลำปาง · ขาวด้านลายจุด',
+    shortLabel: 'เหยือกขาวลายจุด',
+    subtitle: 'เซรามิกพู่กันไทย ขาวด้านลายจุด ไก่แดงหางดำ',
+    previewAsset: 'assets/images/gear/lampang_white_server.png',
+    cutoutAsset: 'assets/images/gear/lampang_white_server.png',
+    isGlass: false,
+    isLampang: true,
+    lampangColorway: LampangRoosterColorway.whiteSpeckled,
+  ),
+  lampangCream(
+    id: 'lampang_cream',
+    label: 'เหยือกกาไก่ลำปาง · ครีมเคลือบเงา',
+    shortLabel: 'เหยือกครีมขอบแดง',
+    subtitle: 'เซรามิกพู่กันไทย ครีมเงาขอบแดง ไก่แดงหางดำ',
+    previewAsset: 'assets/images/gear/lampang_cream_server.png',
+    cutoutAsset: 'assets/images/gear/lampang_cream_server.png',
+    isGlass: false,
+    isLampang: true,
+    lampangColorway: LampangRoosterColorway.creamGlossy,
+  ),
+  lampangBlack(
+    id: 'lampang_black',
+    label: 'เหยือกกาไก่ลำปาง · ดำด้านหางทอง',
+    shortLabel: 'เหยือกดำหางทอง',
+    subtitle: 'เซรามิกพู่กันไทย ดำด้าน ไก่แดงหางสีทอง',
+    previewAsset: 'assets/images/gear/lampang_black_server.png',
+    cutoutAsset: 'assets/images/gear/lampang_black_server.png',
+    isGlass: false,
+    isLampang: true,
+    lampangColorway: LampangRoosterColorway.blackGold,
+  );
+
+  const ServerOption({
+    required this.id,
+    required this.label,
+    required this.shortLabel,
+    required this.subtitle,
+    required this.previewAsset,
+    required this.cutoutAsset,
+    required this.isGlass,
+    required this.isLampang,
+    required this.lampangColorway,
+  });
+
+  final String id;
+  final String label;
+  final String shortLabel;
+  final String subtitle;
+  final String previewAsset;
+  final String cutoutAsset;
+  final bool isGlass;
+  final bool isLampang;
+  final LampangRoosterColorway? lampangColorway;
+
+  static ServerOption fromId(String? id) {
+    for (final ServerOption option in ServerOption.values) {
+      if (option.id == id) return option;
+    }
+    return ServerOption.standardGlass;
+  }
+
+  static ServerOption fromLampangColorway(LampangRoosterColorway c) =>
+      switch (c) {
+        LampangRoosterColorway.whiteSpeckled => ServerOption.lampangWhite,
+        LampangRoosterColorway.creamGlossy => ServerOption.lampangCream,
+        LampangRoosterColorway.blackGold => ServerOption.lampangBlack,
+      };
+}
 
 /// Colorways for the Special Edition "กาไก่ลำปาง" ceramic dripper set.
 enum LampangRoosterColorway {
@@ -30,11 +241,12 @@ enum LampangRoosterColorway {
     id: 'lampang_white',
     label: 'ขาวด้านลายจุด',
     shortLabel: 'ขาวลายจุด',
-    subtitle: 'ไก่แดง หางดำ · เหยือกเข้าชุด',
+    subtitle: 'ไก่แดง หางดำ · เลือกคู่เหยือกได้อิสระ',
     swatchColor: Color(0xFFECE7DD),
     accentColor: Color(0xFFC9342B),
     hasCups: false,
     dripperSideAsset: 'assets/images/gear/lampang_white_dripper_side.png',
+    coneSideAsset: 'assets/images/gear/lampang_white_cone.png',
     dripperTopAsset: 'assets/images/gear/lampang_white_dripper_top.png',
     serverAsset: 'assets/images/gear/lampang_white_server.png',
     assembledSideAsset: 'assets/images/gear/lampang_white_assembled.png',
@@ -45,11 +257,12 @@ enum LampangRoosterColorway {
     id: 'lampang_cream',
     label: 'ครีมเคลือบเงา',
     shortLabel: 'ครีมเงาขอบแดง',
-    subtitle: 'ไก่แดง หางดำ ขอบหูจับแดง · เหยือกเข้าชุด',
+    subtitle: 'ไก่แดง หางดำ ขอบหูจับแดง · เลือกคู่เหยือกได้อิสระ',
     swatchColor: Color(0xFFF1E8D2),
     accentColor: Color(0xFFD14030),
     hasCups: false,
     dripperSideAsset: 'assets/images/gear/lampang_cream_dripper_side.png',
+    coneSideAsset: 'assets/images/gear/lampang_cream_cone.png',
     dripperTopAsset: 'assets/images/gear/lampang_cream_dripper_top.png',
     serverAsset: 'assets/images/gear/lampang_cream_server.png',
     assembledSideAsset: 'assets/images/gear/lampang_cream_assembled.png',
@@ -60,11 +273,12 @@ enum LampangRoosterColorway {
     id: 'lampang_black',
     label: 'ดำด้าน',
     shortLabel: 'ดำหางทอง',
-    subtitle: 'ไก่แดง หางสีทอง · เหยือกเข้าชุด',
+    subtitle: 'ไก่แดง หางสีทอง · เลือกคู่เหยือกได้อิสระ',
     swatchColor: Color(0xFF232426),
     accentColor: Color(0xFFD4AE5C),
     hasCups: false,
     dripperSideAsset: 'assets/images/gear/lampang_black_dripper_side.png',
+    coneSideAsset: 'assets/images/gear/lampang_black_cone.png',
     dripperTopAsset: 'assets/images/gear/lampang_black_dripper_top.png',
     serverAsset: 'assets/images/gear/lampang_black_server.png',
     assembledSideAsset: 'assets/images/gear/lampang_black_assembled.png',
@@ -81,6 +295,7 @@ enum LampangRoosterColorway {
     required this.accentColor,
     required this.hasCups,
     required this.dripperSideAsset,
+    required this.coneSideAsset,
     required this.dripperTopAsset,
     required this.serverAsset,
     required this.assembledSideAsset,
@@ -96,6 +311,10 @@ enum LampangRoosterColorway {
   final Color accentColor;
   final bool hasCups;
   final String dripperSideAsset;
+
+  /// Saucer-less conical ceramic dripper cutout for nesting snugly inside the
+  /// standalone dark-walnut collar ring when mixed with any server.
+  final String coneSideAsset;
   final String dripperTopAsset;
   final String serverAsset;
 
@@ -511,12 +730,18 @@ class SimulatedFlowEstimate {
 }
 
 /// Complete dripper + server + shower customization configuration.
+///
+/// [dripperOption] and [serverOption] are decoupled so users can freely mix
+/// any Lampang Rooster dripper with a clear glass server, a Switch dripper
+/// with a Lampang ceramic server, or any other combination (`5 × 5 = 25`).
 @immutable
 class BrewGearConfig {
   const BrewGearConfig({
     this.isLampangEdition = false,
     this.isClearGlassEdition = false,
     this.lampangColorway = LampangRoosterColorway.creamGlossy,
+    this.dripperOption,
+    this.serverOption,
     this.dripperStyle = DripperStyle.cone60Spiral,
     this.material = DripperMaterial.glass,
     this.colorValue = 0xFFE08A4E,
@@ -532,20 +757,25 @@ class BrewGearConfig {
   });
 
   /// Default gear matching DROPA's classic glass conical V60 look.
-  static const BrewGearConfig defaults = BrewGearConfig();
+  static const BrewGearConfig defaults = BrewGearConfig(
+    dripperOption: DripperOption.standardV60,
+    serverOption: ServerOption.standardGlass,
+  );
 
   /// Convenience factory for the Clear Glass Immersion Switch dripper +
   /// Clear Glass Range Server pair.
   static const BrewGearConfig clearGlass = BrewGearConfig(
     isClearGlassEdition: true,
     isLampangEdition: false,
+    dripperOption: DripperOption.clearSwitch,
+    serverOption: ServerOption.clearGlass,
     dripperStyle: DripperStyle.cone60Spiral,
     material: DripperMaterial.glass,
     ribStyle: DripperRibStyle.spiral,
     holeType: DripperHoleType.singleLarge,
   );
 
-  /// Convenience factory for one of the 3 Special Edition Lampang Rooster sets.
+  /// Convenience factory for a matched Special Edition Lampang Rooster set.
   factory BrewGearConfig.lampang(
     LampangRoosterColorway colorway, {
     bool showerEnabled = false,
@@ -557,6 +787,8 @@ class BrewGearConfig {
     isLampangEdition: true,
     isClearGlassEdition: false,
     lampangColorway: colorway,
+    dripperOption: DripperOption.fromLampangColorway(colorway),
+    serverOption: ServerOption.fromLampangColorway(colorway),
     dripperStyle: DripperStyle.cone60Spiral,
     material: DripperMaterial.ceramic,
     colorValue: colorway.swatchColor.toARGB32(),
@@ -570,9 +802,48 @@ class BrewGearConfig {
     showerHeightMm: showerHeightMm,
   );
 
+  /// Convenience factory for any independent dripper + server combination.
+  factory BrewGearConfig.pair({
+    required DripperOption dripper,
+    required ServerOption server,
+    String? presetName,
+  }) {
+    final bool matchedLampang =
+        dripper.isLampang &&
+        server.isLampang &&
+        dripper.lampangColorway == server.lampangColorway;
+    final bool matchedClear =
+        dripper == DripperOption.clearSwitch &&
+        server == ServerOption.clearGlass;
+    final LampangRoosterColorway cw =
+        dripper.lampangColorway ??
+        server.lampangColorway ??
+        LampangRoosterColorway.creamGlossy;
+    return BrewGearConfig(
+      isLampangEdition: matchedLampang || dripper.isLampang,
+      isClearGlassEdition: matchedClear,
+      lampangColorway: cw,
+      dripperOption: dripper,
+      serverOption: server,
+      dripperStyle: DripperStyle.cone60Spiral,
+      material: dripper.isLampang
+          ? DripperMaterial.ceramic
+          : DripperMaterial.glass,
+      colorValue: dripper.isLampang
+          ? cw.swatchColor.toARGB32()
+          : defaults.colorValue,
+      size: DripperSize.medium,
+      ribStyle: DripperRibStyle.spiral,
+      holeType: DripperHoleType.singleLarge,
+      presetName: presetName,
+    );
+  }
+
   final bool isLampangEdition;
   final bool isClearGlassEdition;
   final LampangRoosterColorway lampangColorway;
+  final DripperOption? dripperOption;
+  final ServerOption? serverOption;
   final DripperStyle dripperStyle;
   final DripperMaterial material;
   final int colorValue;
@@ -586,40 +857,120 @@ class BrewGearConfig {
   final double showerHeightMm;
   final String? presetName;
 
+  /// Effective selected dripper (always populated even for legacy configs).
+  DripperOption get activeDripper =>
+      dripperOption ??
+      (isClearGlassEdition
+          ? DripperOption.clearSwitch
+          : (isLampangEdition
+                ? DripperOption.fromLampangColorway(lampangColorway)
+                : DripperOption.standardV60));
+
+  /// Effective selected server (always populated even for legacy configs).
+  ServerOption get activeServer =>
+      serverOption ??
+      (isClearGlassEdition
+          ? ServerOption.clearGlass
+          : (isLampangEdition
+                ? ServerOption.fromLampangColorway(lampangColorway)
+                : ServerOption.standardGlass));
+
+  bool get isStandardPair =>
+      activeDripper == DripperOption.standardV60 &&
+      activeServer == ServerOption.standardGlass;
+
+  bool get isClearSwitchPair =>
+      activeDripper == DripperOption.clearSwitch &&
+      activeServer == ServerOption.clearGlass;
+
+  bool get isMatchedLampangPair =>
+      activeDripper.isLampang &&
+      activeServer.isLampang &&
+      activeDripper.lampangColorway == activeServer.lampangColorway;
+
+  bool get isMixedSet =>
+      !isStandardPair && !isClearSwitchPair && !isMatchedLampangPair;
+
+  /// True when the chosen server is transparent glass (shows rising coffee).
+  bool get hasGlassServer => activeServer.isGlass;
+
+  /// Studio background asset for the current combination.
+  /// Matched pairs use dedicated full-bleed photos; mixed pairs composite
+  /// crisp cutouts seamlessly on the empty matte-black scale photo.
+  String get studioSceneAsset {
+    if (isStandardPair) {
+      return 'assets/images/brew_studio_option_c.jpg';
+    }
+    if (isClearSwitchPair) {
+      return kBrewStudioClearSwitchAsset;
+    }
+    if (isMatchedLampangPair) {
+      return activeDripper.lampangColorway!.studioSceneAsset;
+    }
+    return kBrewStudioEmptyScaleAsset;
+  }
+
+  /// Returns a copy with ONLY the dripper changed (preserving the server!).
+  BrewGearConfig withDripper(DripperOption next) => BrewGearConfig.pair(
+    dripper: next,
+    server: activeServer,
+    presetName: null,
+  );
+
+  /// Returns a copy with ONLY the server changed (preserving the dripper!).
+  BrewGearConfig withServer(ServerOption next) => BrewGearConfig.pair(
+    dripper: activeDripper,
+    server: next,
+    presetName: null,
+  );
+
   Color get color => Color(colorValue);
 
-  String get activeDripperName => isClearGlassEdition
-      ? 'ดริปเปอร์แก้วใสสวิตช์'
-      : (isLampangEdition
-            ? 'กาไก่ลำปาง · ${lampangColorway.shortLabel}'
-            : dripperStyle.label);
+  String get activeDripperName => activeDripper.label;
+
+  String get activeServerName => activeServer.label;
 
   String get shortSummary {
-    if (isClearGlassEdition) {
+    if (isStandardPair) {
+      return 'ชุดแก้วมาตรฐาน (V60 สตูดิโอ)';
+    }
+    if (isClearSwitchPair) {
       return 'ชุดแก้วใส (สวิตช์ + เหยือกแก้ว)';
     }
-    if (isLampangEdition) {
-      return 'กาไก่ลำปาง (${lampangColorway.shortLabel})';
+    if (isMatchedLampangPair) {
+      return 'กาไก่ลำปาง (${activeDripper.lampangColorway!.shortLabel})';
     }
-    return 'ชุดแก้วมาตรฐาน (V60 สตูดิโอ)';
+    return '${activeDripper.shortLabel} + ${activeServer.shortLabel}';
   }
 
   String get detailSummary {
-    if (isClearGlassEdition) {
-      return 'ดริปเปอร์แก้วใสแบบสวิตช์ (ฐานซิลิโคนดำ) · เหยือกแก้วใสขีด 300/400/500';
+    if (isStandardPair) {
+      return 'ดริปเปอร์แก้วใส + เหยือกแก้วสตูดิโอ (ค่าเริ่มต้น)';
     }
-    if (isLampangEdition) {
-      return '$activeDripperName · เซรามิกพู่กันไทย · ห่วงรองไม้วอลนัท · เหยือกเข้าชุด';
+    if (isClearSwitchPair) {
+      return 'ดริปเปอร์แก้วใสแบบสวิตช์ (พร้อมผงกาแฟ) · เหยือกแก้วใสขีด 300/400/500 ml';
     }
-    return 'ดริปเปอร์แก้วใส + เหยือกแก้วสตูดิโอ (ค่าเริ่มต้น)';
+    if (isMatchedLampangPair) {
+      return '${activeDripper.label} · เซรามิกพู่กันไทย · ห่วงรองไม้วอลนัท · เหยือกเข้าชุด';
+    }
+    final String collarNote = activeDripper.needsWalnutCollar
+        ? ' · ห่วงรองไม้วอลนัท'
+        : '';
+    return '${activeDripper.label}$collarNote · ${activeServer.label}';
   }
 
   /// Deterministic **simulated** flow-rate estimator for interactive feedback.
   SimulatedFlowEstimate estimateSimulatedFlow() {
-    final double baseDripper = isLampangEdition ? 1.12 : dripperStyle.baseFlowFactor;
-    final double ribFactor = isLampangEdition ? 1.08 : ribStyle.flowFactor;
-    final double holeFactor = isLampangEdition ? 1.10 : holeType.flowFactor;
-    final double sizeFactor = isLampangEdition ? 1.0 : (size == DripperSize.large ? 1.06 : (size == DripperSize.small ? 0.94 : 1.0));
+    final double baseDripper = activeDripper.baseFlowFactor;
+    final double ribFactor = activeDripper.isLampang ? 1.08 : ribStyle.flowFactor;
+    final double holeFactor = activeDripper.isLampang
+        ? 1.10
+        : holeType.flowFactor;
+    final double sizeFactor = activeDripper.isLampang
+        ? 1.0
+        : (size == DripperSize.large
+              ? 1.06
+              : (size == DripperSize.small ? 0.94 : 1.0));
 
     final double showerFlow = showerEnabled
         ? (0.78 +
@@ -666,6 +1017,8 @@ class BrewGearConfig {
     bool? isLampangEdition,
     bool? isClearGlassEdition,
     LampangRoosterColorway? lampangColorway,
+    DripperOption? dripperOption,
+    ServerOption? serverOption,
     DripperStyle? dripperStyle,
     DripperMaterial? material,
     int? colorValue,
@@ -684,6 +1037,8 @@ class BrewGearConfig {
       isLampangEdition: isLampangEdition ?? this.isLampangEdition,
       isClearGlassEdition: isClearGlassEdition ?? this.isClearGlassEdition,
       lampangColorway: lampangColorway ?? this.lampangColorway,
+      dripperOption: dripperOption ?? this.dripperOption,
+      serverOption: serverOption ?? this.serverOption,
       dripperStyle: dripperStyle ?? this.dripperStyle,
       material: material ?? this.material,
       colorValue: colorValue ?? this.colorValue,
@@ -703,6 +1058,8 @@ class BrewGearConfig {
     'isLampangEdition': isLampangEdition,
     'isClearGlassEdition': isClearGlassEdition,
     'lampangColorway': lampangColorway.id,
+    'dripperOption': activeDripper.id,
+    'serverOption': activeServer.id,
     'dripperStyle': dripperStyle.id,
     'material': material.id,
     'colorValue': colorValue,
@@ -745,12 +1102,39 @@ class BrewGearConfig {
       maxLen: 48,
     );
 
+    final bool legacyLampang = json['isLampangEdition'] == true;
+    final bool legacyClear = json['isClearGlassEdition'] == true;
+    final LampangRoosterColorway legacyCw = LampangRoosterColorway.fromId(
+      json['lampangColorway'] as String?,
+    );
+    final Object? rawDripper = json['dripperOption'];
+    final Object? rawServer = json['serverOption'];
+    final DripperOption resolvedDripper = rawDripper is String
+        ? DripperOption.fromId(rawDripper)
+        : (legacyClear
+              ? DripperOption.clearSwitch
+              : (legacyLampang
+                    ? DripperOption.fromLampangColorway(legacyCw)
+                    : DripperOption.standardV60));
+    final ServerOption resolvedServer = rawServer is String
+        ? ServerOption.fromId(rawServer)
+        : (legacyClear
+              ? ServerOption.clearGlass
+              : (legacyLampang
+                    ? ServerOption.fromLampangColorway(legacyCw)
+                    : ServerOption.standardGlass));
+
     return BrewGearConfig(
-      isLampangEdition: json['isLampangEdition'] == true,
-      isClearGlassEdition: json['isClearGlassEdition'] == true,
-      lampangColorway: LampangRoosterColorway.fromId(
-        json['lampangColorway'] as String?,
-      ),
+      isLampangEdition: legacyLampang || resolvedDripper.isLampang,
+      isClearGlassEdition:
+          resolvedDripper == DripperOption.clearSwitch &&
+          resolvedServer == ServerOption.clearGlass,
+      lampangColorway:
+          resolvedDripper.lampangColorway ??
+          resolvedServer.lampangColorway ??
+          legacyCw,
+      dripperOption: resolvedDripper,
+      serverOption: resolvedServer,
       dripperStyle: DripperStyle.fromId(json['dripperStyle'] as String?),
       material: DripperMaterial.fromId(json['material'] as String?),
       colorValue: colorVal,
@@ -769,9 +1153,8 @@ class BrewGearConfig {
   @override
   bool operator ==(Object other) =>
       other is BrewGearConfig &&
-      other.isLampangEdition == isLampangEdition &&
-      other.isClearGlassEdition == isClearGlassEdition &&
-      other.lampangColorway == lampangColorway &&
+      other.activeDripper == activeDripper &&
+      other.activeServer == activeServer &&
       other.dripperStyle == dripperStyle &&
       other.material == material &&
       other.colorValue == colorValue &&
@@ -787,9 +1170,8 @@ class BrewGearConfig {
 
   @override
   int get hashCode => Object.hash(
-    isLampangEdition,
-    isClearGlassEdition,
-    lampangColorway,
+    activeDripper,
+    activeServer,
     dripperStyle,
     material,
     colorValue,

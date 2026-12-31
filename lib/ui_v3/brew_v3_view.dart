@@ -15,7 +15,6 @@ import 'brew_v3_recipe_panel.dart';
 import 'brew_v3_state.dart';
 import 'brew_v3_themes.dart';
 import 'brew_v3_tokens.dart';
-import 'dripper_shower_painters.dart';
 
 /// Height of the bottom button row: button 40 + vertical margin 4 + 4.
 const double kBrewV3ControlsHeight = 48.0;
@@ -202,19 +201,9 @@ class BrewV3Scene extends StatelessWidget {
         final double lampWidth = math.max(80.0 * scale, 48.0);
         final double lampHeight = math.max(48.0 * scale, 48.0);
 
-        final bool hasCustomGear =
-            gearConfig != null && gearConfig != BrewGearConfig.defaults;
-        final bool isLampangGear =
-            hasCustomGear && gearConfig!.isLampangEdition;
-        final bool isClearGlassGear =
-            hasCustomGear && gearConfig!.isClearGlassEdition;
-        final String studioAsset = isClearGlassGear
-            ? kBrewStudioClearSwitchAsset
-            : (isLampangGear
-                  ? gearConfig!.lampangColorway.studioSceneAsset
-                  : (hasCustomGear
-                        ? kBrewStudioEmptyScaleAsset
-                        : kBrewStudioOptionCAsset));
+        final BrewGearConfig effectiveGear = gearConfig ?? BrewGearConfig.defaults;
+        final bool hasCustomGear = !effectiveGear.isStandardPair;
+        final String studioAsset = effectiveGear.studioSceneAsset;
 
         final Widget scene = Stack(
           fit: StackFit.expand,
@@ -306,9 +295,7 @@ class BrewV3Scene extends StatelessWidget {
                     appearance: appearance,
                     mode: DevicePaintMode.staticBack,
                     studioPhoto: useStudioPhoto,
-                    hideDefaultDripper:
-                        gearConfig != null &&
-                        gearConfig != BrewGearConfig.defaults,
+                    hideDefaultDripper: hasCustomGear,
                   ),
                 ),
               ),
@@ -323,12 +310,8 @@ class BrewV3Scene extends StatelessWidget {
                     visuals: visuals,
                     mode: DevicePaintMode.movingLiquid,
                     studioPhoto: useStudioPhoto,
-                    hideDefaultDripper:
-                        gearConfig != null &&
-                        gearConfig != BrewGearConfig.defaults,
-                    hideServerLiquid:
-                        gearConfig != null &&
-                        gearConfig != BrewGearConfig.defaults,
+                    hideDefaultDripper: hasCustomGear,
+                    hideServerLiquid: hasCustomGear,
                   ),
                 ),
               ),
@@ -343,9 +326,7 @@ class BrewV3Scene extends StatelessWidget {
                     visuals: visuals,
                     mode: DevicePaintMode.display,
                     studioPhoto: useStudioPhoto,
-                    hideDefaultDripper:
-                        gearConfig != null &&
-                        gearConfig != BrewGearConfig.defaults,
+                    hideDefaultDripper: hasCustomGear,
                   ),
                 ),
               ),
@@ -358,24 +339,29 @@ class BrewV3Scene extends StatelessWidget {
                     appearance: appearance,
                     mode: DevicePaintMode.staticFront,
                     studioPhoto: useStudioPhoto,
-                    hideDefaultDripper:
-                        gearConfig != null &&
-                        gearConfig != BrewGearConfig.defaults,
-                    hideServerLiquid:
-                        gearConfig != null &&
-                        gearConfig != BrewGearConfig.defaults,
+                    hideDefaultDripper: hasCustomGear,
+                    hideServerLiquid: hasCustomGear,
                   ),
                 ),
               ),
-              if (gearConfig != null && gearConfig != BrewGearConfig.defaults)
+              if (hasCustomGear)
                 _BrewSceneGearOverlay(
-                  config: gearConfig!,
+                  config: effectiveGear,
                   scale: scale,
                   useStudioPhoto: useStudioPhoto,
                   appearance: appearance,
                   phaseTurns: phaseTurns,
                   state: state,
                   liveState: liveState,
+                  visuals: visuals,
+                )
+              else if (useStudioPhoto)
+                _BrewStandardSteamOverlay(
+                  scale: scale,
+                  phaseTurns: phaseTurns,
+                  state: state,
+                  liveState: liveState,
+                  visuals: visuals,
                 ),
             ],
             if (layers.lamp)
@@ -1348,12 +1334,57 @@ class _HudCell extends StatelessWidget {
   }
 }
 
-/// Renders the user's selected dripper, matching server (for Special Edition
-/// Lampang Rooster sets, including the two tasting cups on Black Gold), and
-/// optional water-dispersion shower head over the 360×450 Brew scene.
+/// Soft curling warm coffee steam wisps over the default Studio V60 rim
+/// whenever brewing or pouring is active (adds subtle life without clutter).
+class _BrewStandardSteamOverlay extends StatelessWidget {
+  const _BrewStandardSteamOverlay({
+    required this.scale,
+    required this.phaseTurns,
+    required this.state,
+    this.liveState,
+    this.visuals,
+  });
+
+  final double scale;
+  final Animation<double> phaseTurns;
+  final BrewViewState state;
+  final ValueListenable<BrewViewState>? liveState;
+  final ValueListenable<BrewVisualState>? visuals;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: CustomPaint(
+          key: const Key('brew-standard-steam-layer'),
+          painter: _SteamOverlayPainter(
+            center: const Offset(180.0, 152.0),
+            spreadWidth: 82.0,
+            maxRise: 34.0,
+            state: state,
+            liveState: liveState,
+            visuals: visuals,
+            phaseTurns: phaseTurns,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Renders ANY dripper + server combination (`5 × 5 = 25`) with full real-time
+/// brewing animations:
+///  * **Clear glass servers** (`standardGlass`, `clearGlass`, matched Switch):
+///    backlit amber coffee liquid + waves + impact ripples + meniscus + falling
+///    glowing amber teardrops/stream + `100/200/300 g` ticks + dashed green
+///    target line + curling coffee steam wisps!
+///  * **Opaque ceramic Lampang servers** (matched or mixed):
+///    sleek smoked-glass vertical amber volume tube gauge (`100/200/300 g`,
+///    rising amber column, falling drip pulse, green target marker) tucked
+///    neatly on the left of the carafe + curling warm coffee steam wisps!
 ///
-/// Positioned so the scale OLED readout, live weight gauge, ticks, and buttons
-/// remain completely readable and unobstructed.
+/// Positioned so the scale OLED readout, live weight gauge, `อัตราส่วน`,
+/// `ไหล g/s`, and bottom buttons stay completely clear and unobstructed.
 class _BrewSceneGearOverlay extends StatelessWidget {
   const _BrewSceneGearOverlay({
     required this.config,
@@ -1363,6 +1394,7 @@ class _BrewSceneGearOverlay extends StatelessWidget {
     required this.phaseTurns,
     required this.state,
     this.liveState,
+    this.visuals,
   });
 
   final BrewGearConfig config;
@@ -1372,62 +1404,55 @@ class _BrewSceneGearOverlay extends StatelessWidget {
   final Animation<double> phaseTurns;
   final BrewViewState state;
   final ValueListenable<BrewViewState>? liveState;
+  final ValueListenable<BrewVisualState>? visuals;
 
   @override
   Widget build(BuildContext context) {
-    // Classic vector scene transform: translate(62.2, 142.4+34) scale(0.62).
-    // Center x of the device stand is 62.2 + 190 * 0.62 = 180.0.
-    const double cx = 180.0;
-    final bool isLampang = config.isLampangEdition;
-    final bool isClearGlass = config.isClearGlassEdition;
+    final bool isLampangMatched = config.isMatchedLampangPair;
+    final bool isClearSwitchMatched = config.isClearSwitchPair;
     final double scalePlatformTop = useStudioPhoto ? 381.0 : 374.0;
 
-    // Clear Glass Switch Dripper + Clear Glass Range Server pair:
-    if (isClearGlass) {
-      if (useStudioPhoto) {
-        return IgnorePointer(
-          child: Stack(
-            key: const Key('brew-scene-gear-overlay'),
-            fit: StackFit.expand,
-            children: const <Widget>[
-              SizedBox.shrink(key: Key('brew-scene-clear-glass-set')),
-            ],
-          ),
-        );
-      }
-      const double boxW = 148.0;
-      const double boxH = 204.0;
+    // 1. Matched Clear Glass Switch studio photo (paper filter + coffee grounds
+    //    baked into brew_studio_clear_switch.jpg) + full live amber liquid,
+    //    ripples, stream from beneath the silicone Switch collar, left-side
+    //    volume ticks, target line & curling steam wisps.
+    if (isClearSwitchMatched && useStudioPhoto) {
+      final ServerLiquidProfile profile =
+          ServerLiquidProfile.clearSwitchStudio();
       return IgnorePointer(
         child: Stack(
           key: const Key('brew-scene-gear-overlay'),
           fit: StackFit.expand,
           children: <Widget>[
-            Positioned(
-              left: (cx - boxW / 2) * scale,
-              top: (scalePlatformTop - boxH) * scale,
-              width: boxW * scale,
-              height: boxH * scale,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: <Widget>[
-                  Image.asset(
-                    kClearSwitchDripperSideAsset,
-                    height: 98.0 * scale,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
-                    gaplessPlayback: true,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  ),
-                  Image.asset(
-                    kClearGlassServerAsset,
-                    key: const Key('brew-scene-clear-glass-set'),
-                    height: 102.0 * scale,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
-                    gaplessPlayback: true,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  ),
-                ],
+            const SizedBox.shrink(key: Key('brew-scene-clear-glass-set')),
+            RepaintBoundary(
+              child: CustomPaint(
+                key: const Key('brew-scene-clear-liquid-layer'),
+                painter: _StudioLiquidLayerPainter(
+                  profile: profile,
+                  state: state,
+                  liveState: liveState,
+                  visuals: visuals,
+                  phaseTurns: phaseTurns,
+                  appearance: appearance,
+                  paintLiquid: true,
+                  paintStream: true,
+                  paintMarkings: true,
+                ),
+              ),
+            ),
+            RepaintBoundary(
+              child: CustomPaint(
+                key: const Key('brew-scene-steam-layer'),
+                painter: _SteamOverlayPainter(
+                  center: const Offset(180.0, 149.0),
+                  spreadWidth: 84.0,
+                  maxRise: 34.0,
+                  state: state,
+                  liveState: liveState,
+                  visuals: visuals,
+                  phaseTurns: phaseTurns,
+                ),
               ),
             ),
           ],
@@ -1435,46 +1460,45 @@ class _BrewSceneGearOverlay extends StatelessWidget {
       );
     }
 
-    // Special Edition Lampang Rooster:
-    //  * In Studio Photo mode the entire scene (carafe + real walnut collar +
-    //    conical dripper + scale + amber glow) is rendered natively by
-    //    `brew_studio_lampang_*.jpg` with ZERO black patches, cups, or stray V60.
-    //  * In Classic Vector mode render the cohesive assembled studio PNG.
-    if (isLampang) {
-      if (useStudioPhoto) {
-        return IgnorePointer(
-          child: Stack(
-            key: const Key('brew-scene-gear-overlay'),
-            fit: StackFit.expand,
-            children: const <Widget>[
-              // Key kept for tests verifying Lampang edition is active.
-              SizedBox.shrink(key: Key('brew-scene-lampang-assembled')),
-            ],
-          ),
-        );
-      }
-      final double boxW = 146.0;
-      final double boxH = 204.0;
-      final double boxLeft = cx - boxW / 2;
-      final double boxTop = scalePlatformTop - boxH;
-
+    // 2. Matched Lampang Rooster studio photo (white / cream / black).
+    //    Full-bleed real studio photograph + curling steam wisps + sleek
+    //    vertical amber volume tube gauge (`100/200/300 g`) on the left.
+    if (isLampangMatched && useStudioPhoto) {
+      final double steamY = switch (config.activeDripper) {
+        DripperOption.lampangBlack => 166.0,
+        _ => 146.0,
+      };
       return IgnorePointer(
         child: Stack(
           key: const Key('brew-scene-gear-overlay'),
           fit: StackFit.expand,
           children: <Widget>[
-            Positioned(
-              left: boxLeft * scale,
-              top: boxTop * scale,
-              width: boxW * scale,
-              height: boxH * scale,
-              child: Image.asset(
-                config.lampangColorway.assembledSideAsset,
-                key: const Key('brew-scene-lampang-assembled'),
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.high,
-                gaplessPlayback: true,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            const SizedBox.shrink(key: Key('brew-scene-lampang-assembled')),
+            RepaintBoundary(
+              child: CustomPaint(
+                key: const Key('brew-scene-ceramic-gauge-layer'),
+                painter: _CeramicGaugeOverlayPainter(
+                  rect: const Rect.fromLTWH(98.0, 266.0, 9.0, 94.0),
+                  state: state,
+                  liveState: liveState,
+                  visuals: visuals,
+                  phaseTurns: phaseTurns,
+                  appearance: appearance,
+                ),
+              ),
+            ),
+            RepaintBoundary(
+              child: CustomPaint(
+                key: const Key('brew-scene-steam-layer'),
+                painter: _SteamOverlayPainter(
+                  center: Offset(180.0, steamY),
+                  spreadWidth: 88.0,
+                  maxRise: 36.0,
+                  state: state,
+                  liveState: liveState,
+                  visuals: visuals,
+                  phaseTurns: phaseTurns,
+                ),
               ),
             ),
           ],
@@ -1482,133 +1506,462 @@ class _BrewSceneGearOverlay extends StatelessWidget {
       );
     }
 
-    const double serverW = 104.0;
-    const double serverH = 92.0;
-    final double serverTop = scalePlatformTop - serverH;
+    // 3. Mixed combinations (AND matched non-standard sets in classic vector
+    //    mode): compose crisp server cutout + walnut collar (when dripper is
+    //    Lampang) + crisp dripper cutout, WITH full live coffee liquid/stream
+    //    for glass servers OR vertical amber volume tube for ceramic servers,
+    //    plus curling steam wisps!
+    final DripperOption dripper = config.activeDripper;
+    final ServerOption server = config.activeServer;
+    final double cx = 180.0;
 
-    final double dripperW = 96.0 * config.size.scale.clamp(0.92, 1.08);
-    final double dripperH = 82.0 * config.size.scale.clamp(0.92, 1.08);
+    // Exact cutout aspect-ratio geometry in 360x450 logical coordinates.
+    final Rect serverRect = switch (server) {
+      ServerOption.clearGlass => Rect.fromLTWH(
+        cx - 50.0,
+        scalePlatformTop - 101.0,
+        126.0,
+        102.0,
+      ),
+      ServerOption.standardGlass => Rect.fromLTWH(
+        cx - 56.0,
+        scalePlatformTop - 112.0,
+        134.0,
+        116.0,
+      ),
+      ServerOption.lampangWhite ||
+      ServerOption.lampangCream ||
+      ServerOption.lampangBlack => Rect.fromLTWH(
+        cx - 58.0,
+        scalePlatformTop - 116.0,
+        138.0,
+        120.0,
+      ),
+    };
 
-    // Round flat dark-walnut wooden collar stand resting flush on the server mouth.
-    final double collarW = 106.0 * scale;
-    final double collarH = 16.0 * scale;
-    final double collarCenterY = (useStudioPhoto ? (serverTop + 6.0) : 264.0) * scale;
+    // Approximate horizontal center of the server mouth (slightly left of
+    // cutout bbox center because handles extend to the right!).
+    final double mouthCenterX = switch (server) {
+      ServerOption.clearGlass => serverRect.left + serverRect.width * 0.395,
+      ServerOption.standardGlass => serverRect.left + serverRect.width * 0.40,
+      ServerOption.lampangWhite => serverRect.left + serverRect.width * 0.40,
+      ServerOption.lampangCream => serverRect.left + serverRect.width * 0.41,
+      ServerOption.lampangBlack => serverRect.left + serverRect.width * 0.41,
+    };
+    final double serverMouthY = switch (server) {
+      ServerOption.clearGlass => serverRect.top + serverRect.height * 0.13,
+      ServerOption.standardGlass => serverRect.top + serverRect.height * 0.12,
+      ServerOption.lampangWhite ||
+      ServerOption.lampangCream ||
+      ServerOption.lampangBlack => serverRect.top + serverRect.height * 0.12,
+    };
 
-    // Seat dripper base right down inside the beveled wooden collar opening.
-    const double dripperOverlap = 20.0;
-    final double dripperTop =
-        (useStudioPhoto ? (serverTop + 6.0) : 264.0) - dripperH + dripperOverlap;
+    // Walnut collar ring sits directly across the server mouth for Lampang cones.
+    final bool needsCollar = dripper.needsWalnutCollar;
+    final Rect collarRect = Rect.fromCenter(
+      center: Offset(mouthCenterX, serverMouthY - 1.0),
+      width: 112.0,
+      height: 27.0,
+    );
 
-    final double showerHeightNorm =
-        ((config.showerHeightMm - 15.0) / 70.0).clamp(0.0, 1.0);
-    final double showerGap = 5.0 + showerHeightNorm * 16.0;
-    const double showerH = 22.0;
-    final double showerTop = dripperTop - showerGap - showerH * 0.45;
-    final double showerCenterY = (showerTop + showerH * 0.56) * scale;
+    // Dripper cutout positioned neatly right above the server mouth / collar.
+    final Rect dripperRect = switch (dripper) {
+      DripperOption.clearSwitch => Rect.fromLTWH(
+        mouthCenterX - 54.0,
+        serverMouthY - 107.0,
+        108.0,
+        126.0,
+      ),
+      DripperOption.standardV60 => Rect.fromLTWH(
+        mouthCenterX - 54.0,
+        serverMouthY - 88.0,
+        108.0,
+        96.0,
+      ),
+      DripperOption.lampangWhite ||
+      DripperOption.lampangCream ||
+      DripperOption.lampangBlack => Rect.fromLTWH(
+        mouthCenterX - 56.0,
+        serverMouthY - 78.0,
+        126.0,
+        82.0,
+      ),
+    };
+
+    final double spoutY = switch (dripper) {
+      DripperOption.clearSwitch => dripperRect.bottom - 3.0,
+      DripperOption.standardV60 => dripperRect.bottom - 2.0,
+      _ => serverMouthY + 6.0,
+    };
+
+    final ServerLiquidProfile? glassProfile = server == ServerOption.clearGlass
+        ? ServerLiquidProfile.clearGlassCutout(
+            serverRect,
+            spoutX: mouthCenterX,
+            spoutY: math.min(spoutY, serverMouthY + 14.0),
+          )
+        : (server == ServerOption.standardGlass
+              ? ServerLiquidProfile.standardGlassCutout(
+                  serverRect,
+                  spoutX: mouthCenterX,
+                  spoutY: math.min(spoutY, serverMouthY + 12.0),
+                )
+              : null);
+
+    // Key marker so tests can confirm active gear edition in classic/mixed mode.
+    final Key editionMarkerKey = config.activeDripper.isLampang
+        ? const Key('brew-scene-lampang-assembled')
+        : (config.activeDripper == DripperOption.clearSwitch
+              ? const Key('brew-scene-clear-glass-set')
+              : const Key('brew-scene-mixed-set'));
 
     return IgnorePointer(
       child: Stack(
         key: const Key('brew-scene-gear-overlay'),
         fit: StackFit.expand,
         children: <Widget>[
-          // Back shadow + slim riser arm (only when shower head is enabled).
-          CustomPaint(
-            painter: WoodenCollarStandPainter(
-              centerX: cx * scale,
-              centerY: collarCenterY,
-              width: collarW,
-              thickness: collarH,
-              drawFrontRim: false,
-              showShowerRiser: config.showerEnabled,
-              showerY: showerCenterY - 2.5 * scale,
-              isLight: appearance.isLight,
-            ),
-          ),
-          // Clean glass carafe on the real empty studio scale when using
-          // one of the 10 custom vector drippers. Fill tracks live weight
-          // honestly so `0.0 g` shows an empty carafe.
-          if (useStudioPhoto)
-            Positioned(
-              left: (cx - serverW / 2) * scale,
-              top: serverTop * scale,
-              width: serverW * scale,
-              height: serverH * scale,
-              child: AnimatedBuilder(
-                animation: liveState != null
-                    ? Listenable.merge(<Listenable>[phaseTurns, liveState!])
-                    : phaseTurns,
-                builder: (BuildContext context, Widget? child) {
-                  final BrewViewState s = liveState?.value ?? state;
-                  final double? w = s.weightGrams;
-                  final double? target = s.targetGrams;
-                  final double fill = (w == null || target == null || target <= 0)
-                      ? 0.0
-                      : (w / target).clamp(0.0, 0.85);
-                  return CustomPaint(
-                    painter: PreviewGlassServerPainter(
-                      appearance: appearance,
-                      phase: phaseTurns.value,
-                      flowSpeed: s.flowGramsPerSecond ?? 0.0,
-                      fillFraction: fill,
-                    ),
-                  );
-                },
-              ),
-            ),
-          // Front lip & wood-grain surface of the dark-walnut collar ring.
-          CustomPaint(
-            painter: WoodenCollarStandPainter(
-              centerX: cx * scale,
-              centerY: collarCenterY,
-              width: collarW,
-              thickness: collarH,
-              drawFrontRim: true,
-              showShowerRiser: false,
-              showerY: showerCenterY - 2.5 * scale,
-              isLight: appearance.isLight,
-            ),
-          ),
-          // Dripper seated snugly inside the beveled wooden collar opening.
+          SizedBox.shrink(key: editionMarkerKey),
+          // Soft ambient shadow grounding the server on the scale platform.
           Positioned(
-            left: (cx - dripperW / 2) * scale,
-            top: dripperTop * scale,
-            width: dripperW * scale,
-            height: dripperH * scale,
-            child: DripperThumbnailWidget(
-              key: const Key('brew-scene-custom-dripper'),
-              config: config,
-              angle: GearPreviewAngle.side,
-              size: dripperW * scale,
-              appearance: appearance,
-            ),
-          ),
-          // Water-dispersion shower head linked cleanly to the wooden collar riser.
-          if (config.showerEnabled)
-            Positioned(
-              left: (cx - 46.0) * scale,
-              top: showerTop * scale,
-              width: 92.0 * scale,
-              height: showerH * scale,
-              child: AnimatedBuilder(
-                animation: phaseTurns,
-                builder: (BuildContext context, Widget? child) {
-                  return CustomPaint(
-                    key: const Key('brew-scene-custom-shower'),
-                    painter: ShowerVectorPainter(
-                      style: config.showerStyle,
-                      holeCount: config.showerHoleCount,
-                      holeSizeMm: config.showerHoleSizeMm,
-                      heightMm: config.showerHeightMm,
-                      angle: GearPreviewAngle.side,
-                      phase: phaseTurns.value,
-                      appearance: appearance,
-                    ),
-                  );
-                },
+            left: (mouthCenterX - 54.0) * scale,
+            top: (scalePlatformTop - 7.0) * scale,
+            width: 108.0 * scale,
+            height: 12.0 * scale,
+            child: const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  radius: 0.72,
+                  colors: <Color>[Color(0x99000000), Color(0x00000000)],
+                ),
               ),
             ),
+          ),
+          // For transparent glass servers: paint glowing amber coffee LIQUID
+          // BEHIND the transparent cutout so highlights/markings sit on top!
+          if (glassProfile != null)
+            RepaintBoundary(
+              child: CustomPaint(
+                key: const Key('brew-scene-clear-liquid-layer'),
+                painter: _StudioLiquidLayerPainter(
+                  profile: glassProfile,
+                  state: state,
+                  liveState: liveState,
+                  visuals: visuals,
+                  phaseTurns: phaseTurns,
+                  appearance: appearance,
+                  paintLiquid: true,
+                  paintStream: false,
+                  paintMarkings: false,
+                ),
+              ),
+            ),
+          // Server cutout photograph.
+          Positioned(
+            left: serverRect.left * scale,
+            top: serverRect.top * scale,
+            width: serverRect.width * scale,
+            height: serverRect.height * scale,
+            child: Image.asset(
+              server.cutoutAsset,
+              key: const Key('brew-scene-server-image'),
+              fit: BoxFit.fill,
+              filterQuality: FilterQuality.high,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
+          // Falling amber stream, ripples, ticks & green target line ON glass.
+          if (glassProfile != null)
+            RepaintBoundary(
+              child: CustomPaint(
+                key: const Key('brew-scene-glass-stream-layer'),
+                painter: _StudioLiquidLayerPainter(
+                  profile: glassProfile,
+                  state: state,
+                  liveState: liveState,
+                  visuals: visuals,
+                  phaseTurns: phaseTurns,
+                  appearance: appearance,
+                  paintLiquid: false,
+                  paintStream: true,
+                  paintMarkings: true,
+                ),
+              ),
+            )
+          else
+            // Opaque ceramic server: sleek left-side vertical amber tube gauge.
+            RepaintBoundary(
+              child: CustomPaint(
+                key: const Key('brew-scene-ceramic-gauge-layer'),
+                painter: _CeramicGaugeOverlayPainter(
+                  rect: const Rect.fromLTWH(94.0, 266.0, 9.0, 94.0),
+                  state: state,
+                  liveState: liveState,
+                  visuals: visuals,
+                  phaseTurns: phaseTurns,
+                  appearance: appearance,
+                ),
+              ),
+            ),
+          // Spotless standalone dark-walnut collar ring under Lampang cones.
+          if (needsCollar)
+            Positioned(
+              left: collarRect.left * scale,
+              top: collarRect.top * scale,
+              width: collarRect.width * scale,
+              height: collarRect.height * scale,
+              child: Image.asset(
+                kWalnutCollarAsset,
+                fit: BoxFit.fill,
+                filterQuality: FilterQuality.high,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+          // Chosen dripper cutout seated snugly on top.
+          Positioned(
+            left: dripperRect.left * scale,
+            top: dripperRect.top * scale,
+            width: dripperRect.width * scale,
+            height: dripperRect.height * scale,
+            child: Image.asset(
+              dripper.sideAsset,
+              key: const Key('brew-scene-dripper-image'),
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
+          // Curling warm coffee steam wisps rising above every dripper rim!
+          RepaintBoundary(
+            child: CustomPaint(
+              key: const Key('brew-scene-steam-layer'),
+              painter: _SteamOverlayPainter(
+                center: Offset(mouthCenterX, dripperRect.top + 8.0),
+                spreadWidth: 78.0,
+                maxRise: 34.0,
+                state: state,
+                liveState: liveState,
+                visuals: visuals,
+                phaseTurns: phaseTurns,
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
+}
+
+class _StudioLiquidLayerPainter extends CustomPainter {
+  _StudioLiquidLayerPainter({
+    required this.profile,
+    required this.state,
+    required this.liveState,
+    required this.visuals,
+    required this.phaseTurns,
+    required this.appearance,
+    required this.paintLiquid,
+    required this.paintStream,
+    required this.paintMarkings,
+  }) : super(
+         repaint: Listenable.merge(<Listenable>[
+           phaseTurns,
+           ?liveState,
+           ?visuals,
+         ]),
+       );
+
+  final ServerLiquidProfile profile;
+  final BrewViewState state;
+  final ValueListenable<BrewViewState>? liveState;
+  final ValueListenable<BrewVisualState>? visuals;
+  final Animation<double> phaseTurns;
+  final BrewV3Appearance appearance;
+  final bool paintLiquid;
+  final bool paintStream;
+  final bool paintMarkings;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final BrewViewState s = liveState?.value ?? state;
+    final BrewVisualState v =
+        visuals?.value ??
+        BrewVisualState.fromState(s, wavePhase: phaseTurns.value);
+    final double phaseRad =
+        (visuals != null ? visuals!.value.wavePhase : phaseTurns.value) *
+        2.0 *
+        math.pi;
+
+    canvas.save();
+    canvas.scale(size.width / 360.0, size.height / 450.0);
+    canvas.clipRect(const Rect.fromLTWH(0, 0, 360, 450));
+
+    if (paintLiquid && paintStream) {
+      StudioOverlayPainter.paintMovingLiquid(
+        canvas,
+        visual: v,
+        phaseRad: phaseRad,
+        profile: profile,
+      );
+    } else if (paintLiquid) {
+      StudioOverlayPainter.paintLiquidOnly(
+        canvas,
+        visual: v,
+        phaseRad: phaseRad,
+        profile: profile,
+      );
+    } else if (paintStream) {
+      StudioOverlayPainter.paintStreamOnly(
+        canvas,
+        visual: v,
+        phaseRad: phaseRad,
+        profile: profile,
+      );
+    }
+    if (paintMarkings) {
+      StudioOverlayPainter.paintStaticFront(
+        canvas,
+        state: s,
+        appearance: appearance,
+        profile: profile,
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _StudioLiquidLayerPainter oldDelegate) =>
+      oldDelegate.state != state ||
+      oldDelegate.liveState != liveState ||
+      oldDelegate.visuals != visuals ||
+      oldDelegate.phaseTurns != phaseTurns ||
+      oldDelegate.appearance != appearance ||
+      oldDelegate.paintLiquid != paintLiquid ||
+      oldDelegate.paintStream != paintStream ||
+      oldDelegate.paintMarkings != paintMarkings;
+}
+
+class _CeramicGaugeOverlayPainter extends CustomPainter {
+  _CeramicGaugeOverlayPainter({
+    required this.rect,
+    required this.state,
+    required this.liveState,
+    required this.visuals,
+    required this.phaseTurns,
+    required this.appearance,
+  }) : super(
+         repaint: Listenable.merge(<Listenable>[
+           phaseTurns,
+           ?liveState,
+           ?visuals,
+         ]),
+       );
+
+  final Rect rect;
+  final BrewViewState state;
+  final ValueListenable<BrewViewState>? liveState;
+  final ValueListenable<BrewVisualState>? visuals;
+  final Animation<double> phaseTurns;
+  final BrewV3Appearance appearance;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final BrewViewState s = liveState?.value ?? state;
+    final BrewVisualState v =
+        visuals?.value ??
+        BrewVisualState.fromState(s, wavePhase: phaseTurns.value);
+    final double phaseRad =
+        (visuals != null ? visuals!.value.wavePhase : phaseTurns.value) *
+        2.0 *
+        math.pi;
+
+    canvas.save();
+    canvas.scale(size.width / 360.0, size.height / 450.0);
+    canvas.clipRect(const Rect.fromLTWH(0, 0, 360, 450));
+    StudioOverlayPainter.paintCeramicLevelGauge(
+      canvas,
+      state: s,
+      visual: v,
+      phaseRad: phaseRad,
+      appearance: appearance,
+      rect: rect,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _CeramicGaugeOverlayPainter oldDelegate) =>
+      oldDelegate.rect != rect ||
+      oldDelegate.state != state ||
+      oldDelegate.liveState != liveState ||
+      oldDelegate.visuals != visuals ||
+      oldDelegate.phaseTurns != phaseTurns ||
+      oldDelegate.appearance != appearance;
+}
+
+class _SteamOverlayPainter extends CustomPainter {
+  _SteamOverlayPainter({
+    required this.center,
+    required this.spreadWidth,
+    required this.maxRise,
+    required this.state,
+    required this.liveState,
+    required this.visuals,
+    required this.phaseTurns,
+  }) : super(
+         repaint: Listenable.merge(<Listenable>[
+           phaseTurns,
+           ?liveState,
+           ?visuals,
+         ]),
+       );
+
+  final Offset center;
+  final double spreadWidth;
+  final double maxRise;
+  final BrewViewState state;
+  final ValueListenable<BrewViewState>? liveState;
+  final ValueListenable<BrewVisualState>? visuals;
+  final Animation<double> phaseTurns;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final BrewViewState s = liveState?.value ?? state;
+    final BrewVisualState v =
+        visuals?.value ??
+        BrewVisualState.fromState(s, wavePhase: phaseTurns.value);
+    final double intensity = v.isPouring
+        ? 1.0
+        : (s.isBrewing ? 0.68 : (v.hasLiquid ? 0.35 : 0.0));
+    if (intensity <= 0.02) {
+      return;
+    }
+    final double phaseRad =
+        (visuals != null ? visuals!.value.wavePhase : phaseTurns.value) *
+        2.0 *
+        math.pi;
+
+    canvas.save();
+    canvas.scale(size.width / 360.0, size.height / 450.0);
+    canvas.clipRect(const Rect.fromLTWH(0, 0, 360, 450));
+    StudioOverlayPainter.paintSteamWisps(
+      canvas,
+      center: center,
+      spreadWidth: spreadWidth,
+      maxRise: maxRise,
+      phaseRad: phaseRad,
+      intensity: intensity,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _SteamOverlayPainter oldDelegate) =>
+      oldDelegate.center != center ||
+      oldDelegate.state != state ||
+      oldDelegate.liveState != liveState ||
+      oldDelegate.visuals != visuals ||
+      oldDelegate.phaseTurns != phaseTurns;
 }

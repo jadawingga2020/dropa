@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +7,7 @@ import '../gear/dripper_shower_models.dart';
 import '../gear/dripper_shower_store.dart';
 import 'brew_studio_painter.dart';
 import 'brew_v3_appearance.dart';
+import 'brew_v3_state.dart';
 import 'brew_v3_themes.dart';
 import 'brew_v3_tokens.dart';
 import 'brew_v3_view.dart';
@@ -23,11 +25,9 @@ TextStyle _gSans({
   height: height,
 );
 
-/// Clean, focused "ดริปเปอร์และเหยือกดริปกาแฟ" selector page:
-///  * Tab 1 (**"ดริปเปอร์"**): Special Edition กาไก่ลำปาง (3 colorways) + option
-///    to return to the standard studio glass set (zero extra 10-dripper clutter).
-///  * Tab 2 (**"เหยือกดริปกาแฟ"**): Choose from the 3 Special Edition matching
-///    coffee server carafes (ขาวด้านลายจุด / ครีมเคลือบเงาขอบแดง / ดำด้านหางทอง).
+/// Clean, focused "ดริปเปอร์และเหยือกดริปกาแฟ" selector page with **independent**
+/// dripper & server mixing (`5 × 5 = 25` combinations) and live brewing preview
+/// animation for every dripper and carafe.
 class DripperShowerCustomizerPage extends StatefulWidget {
   const DripperShowerCustomizerPage({
     super.key,
@@ -46,19 +46,47 @@ class DripperShowerCustomizerPage extends StatefulWidget {
 }
 
 class _DripperShowerCustomizerPageState
-    extends State<DripperShowerCustomizerPage> {
+    extends State<DripperShowerCustomizerPage>
+    with SingleTickerProviderStateMixin {
   late final BrewGearStore _store;
+  late final AnimationController _previewAnim;
   late BrewGearConfig _draft;
   List<SavedGearPreset> _presets = const <SavedGearPreset>[];
   int _activeTab = 0; // 0 = ดริปเปอร์, 1 = เหยือกดริปกาแฟ
   GearPreviewAngle _angle = GearPreviewAngle.side;
+  bool _reduceMotionApplied = false;
 
   @override
   void initState() {
     super.initState();
     _store = widget.store ?? const SharedPreferencesBrewGearStore();
     _draft = widget.initialConfig.copyWith(showerEnabled: false);
+    _previewAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3600),
+      value: 0.28,
+    );
     unawaited(_loadPresets());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bool reduce = MediaQuery.disableAnimationsOf(context);
+    if (reduce != _reduceMotionApplied || !_previewAnim.isAnimating && !reduce) {
+      _reduceMotionApplied = reduce;
+      if (reduce) {
+        _previewAnim.stop();
+      } else {
+        _previewAnim.repeat();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _previewAnim.dispose();
+    super.dispose();
   }
 
   Future<void> _loadPresets() async {
@@ -71,8 +99,25 @@ class _DripperShowerCustomizerPageState
     setState(() => _draft = next.copyWith(showerEnabled: false));
   }
 
-  void _reset() {
-    _update(BrewGearConfig.defaults);
+  void _selectDripper(DripperOption next) {
+    final BrewGearConfig updated = _draft.withDripper(next);
+    setState(() {
+      _draft = updated;
+      if (next.topAsset == null) {
+        _angle = GearPreviewAngle.side;
+      }
+    });
+  }
+
+  void _selectServer(ServerOption next) {
+    _update(_draft.withServer(next));
+  }
+
+  void _resetAll() {
+    setState(() {
+      _draft = BrewGearConfig.defaults;
+      _angle = GearPreviewAngle.side;
+    });
   }
 
   Future<void> _savePreset() async {
@@ -100,7 +145,7 @@ class _DripperShowerCustomizerPageState
             autofocus: true,
             style: _gSans(size: 14, color: a.sheetText),
             decoration: InputDecoration(
-              hintText: 'ตั้งชื่อชุด เช่น กาไก่ดำยามเช้า',
+              hintText: 'ตั้งชื่อชุด เช่น กาไก่ดำ + เหยือกใส',
               hintStyle: _gSans(size: 13, color: a.sheetSubText),
               filled: true,
               fillColor: a.sheetButtonFill,
@@ -227,8 +272,6 @@ class _DripperShowerCustomizerPageState
                               _buildDripperTab(a)
                             else
                               _buildCarafeTab(a),
-                            const SizedBox(height: 12),
-                            _buildStandardOptionTile(a),
                             if (_presets.isNotEmpty) ...<Widget>[
                               const SizedBox(height: 12),
                               _buildSavedPresetsSection(a),
@@ -273,7 +316,7 @@ class _DripperShowerCustomizerPageState
                   ),
                 ),
                 Text(
-                  'เลือกรุ่นพิเศษกาไก่ลำปาง แบบใส หรือชุดมาตรฐาน เก็บไว้ในเครื่องออฟไลน์',
+                  'จับคู่ดริปเปอร์กับเหยือกได้อิสระ 25 แบบ · พร้อมอนิเมะชั่นชงสดทุกชุด',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: _gSans(size: 11, color: a.textSub),
@@ -287,106 +330,49 @@ class _DripperShowerCustomizerPageState
   }
 
   Widget _buildPreviewCard(BrewV3Appearance a) {
-    final bool isLampang = _draft.isLampangEdition;
-    final bool isClearGlass = _draft.isClearGlassEdition;
+    final DripperOption dripper = _draft.activeDripper;
+    final ServerOption server = _draft.activeServer;
     final bool isCarafeTab = _activeTab == 1;
-    final bool showAngleToggle = (isLampang || isClearGlass) && !isCarafeTab;
+    final bool showTopView =
+        !isCarafeTab &&
+        _angle == GearPreviewAngle.top &&
+        dripper.topAsset != null;
+    final bool showAngleToggle = !isCarafeTab && dripper.topAsset != null;
 
-    Widget previewBody;
-    if (isClearGlass && isCarafeTab) {
-      previewBody = Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          const ColoredBox(color: Color(0xFF060606)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-            child: Image.asset(
-              kClearGlassServerAsset,
-              key: const Key('gear-carafe-hero-image'),
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-              gaplessPlayback: true,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            ),
-          ),
-        ],
-      );
-    } else if (isClearGlass) {
-      previewBody = Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          ColoredBox(
-            color: _angle == GearPreviewAngle.top
-                ? const Color(0xFF060507)
-                : const Color(0xFF080709),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
-            child: Image.asset(
-              _angle == GearPreviewAngle.top
-                  ? kClearSwitchDripperTopAsset
-                  : kClearSwitchDripperSideAsset,
-              key: const Key('gear-clear-dripper-hero-image'),
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-              gaplessPlayback: true,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            ),
-          ),
-        ],
-      );
-    } else if (isCarafeTab && isLampang) {
-      previewBody = Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0, 0.08),
-                radius: 0.78,
-                colors: <Color>[
-                  Color(0xFF281A10),
-                  Color(0xFF0A0909),
-                  Color(0xFF060608),
-                ],
-                stops: <double>[0.0, 0.56, 1.0],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(28, 34, 28, 22),
-            child: Image.asset(
-              _draft.lampangColorway.serverAsset,
-              key: const Key('gear-carafe-hero-image'),
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.high,
-              gaplessPlayback: true,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            ),
-          ),
-        ],
-      );
-    } else if (isLampang) {
-      previewBody = GearLivePreviewStage(
-        config: _draft.copyWith(showerEnabled: false),
-        angle: _angle,
-        phase: 0.0,
-        appearance: a,
-        showShowerTab: false,
-      );
-    } else {
-      previewBody = Stack(
+    Widget heroStage;
+    if (showTopView) {
+      heroStage = Stack(
         fit: StackFit.expand,
         children: <Widget>[
           const ColoredBox(color: Color(0xFF060608)),
-          Image.asset(
-            kBrewStudioOptionCAsset,
-            fit: BoxFit.contain,
-            filterQuality: FilterQuality.high,
-            gaplessPlayback: true,
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(26, 22, 26, 16),
+            child: Image.asset(
+              dripper.topAsset!,
+              key: dripper == DripperOption.clearSwitch
+                  ? const Key('gear-clear-dripper-hero-image')
+                  : const Key('gear-dripper-top-hero-image'),
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
           ),
         ],
+      );
+    } else if (isCarafeTab) {
+      heroStage = _AnimatedPreviewStage(
+        config: _draft,
+        showCarafeOnly: true,
+        phase: _previewAnim,
+        appearance: a,
+      );
+    } else {
+      heroStage = _AnimatedPreviewStage(
+        config: _draft,
+        showCarafeOnly: false,
+        phase: _previewAnim,
+        appearance: a,
       );
     }
 
@@ -401,17 +387,59 @@ class _DripperShowerCustomizerPageState
       child: Column(
         children: <Widget>[
           SizedBox(
-            height: 256,
+            height: 266,
             child: Stack(
               fit: StackFit.expand,
               children: <Widget>[
-                previewBody,
-                if (isLampang)
-                  const Positioned(
-                    left: 10,
-                    top: 10,
-                    child: _SpecialBadge(label: 'รุ่นพิเศษ'),
+                heroStage,
+                Positioned(
+                  left: 10,
+                  top: 10,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      if (dripper.isLampang || server.isLampang) ...<Widget>[
+                        const _SpecialBadge(label: 'รุ่นพิเศษ'),
+                        const SizedBox(width: 6),
+                      ],
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.56),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.16),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF3DDC97),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              'อนิเมะชั่นสด',
+                              style: _gSans(
+                                size: 9.8,
+                                weight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
+                ),
                 if (showAngleToggle)
                   Positioned(
                     right: 10,
@@ -459,31 +487,52 @@ class _DripperShowerCustomizerPageState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
-                  isClearGlass
-                      ? (isCarafeTab
-                            ? 'เหยือกแก้วใส · ขีด 300/400/500 ml'
-                            : 'ดริปเปอร์แก้วใส · แบบสวิตช์')
-                      : (isLampang
-                            ? (isCarafeTab
-                                  ? 'เหยือกกาไก่ลำปาง · ${_draft.lampangColorway.label}'
-                                  : 'กาไก่ลำปาง · ${_draft.lampangColorway.label}')
-                            : 'ชุดแก้วมาตรฐาน (V60 สตูดิโอ)'),
+                  isCarafeTab ? server.label : dripper.label,
                   style: _gSans(
                     size: 14,
                     weight: FontWeight.w700,
                     color: a.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 5),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    _PairChip(
+                      icon: Icons.filter_alt_outlined,
+                      label: dripper.shortLabel,
+                      active: _activeTab == 0,
+                      appearance: a,
+                      onTap: () => setState(() => _activeTab = 0),
+                    ),
+                    Text(
+                      '+',
+                      style: _gSans(
+                        size: 13,
+                        weight: FontWeight.w700,
+                        color: BrewV3Colors.accent,
+                      ),
+                    ),
+                    _PairChip(
+                      icon: Icons.coffee_rounded,
+                      label: server.shortLabel,
+                      active: _activeTab == 1,
+                      appearance: a,
+                      onTap: () => setState(() {
+                        _activeTab = 1;
+                        _angle = GearPreviewAngle.side;
+                      }),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
                 Text(
-                  isClearGlass
-                      ? (isCarafeTab
-                            ? 'แก้วบอโรซิลิเกตใส · ทรงคางหมูฐานกว้าง หูจับเหลี่ยมตรง'
-                            : 'แก้วใสร่องเกลียว · ฐานซิลิโคนดำด้านพร้อมก้านสวิตช์ใส')
-                      : (isLampang
-                            ? 'เซรามิกพู่กันไทย · ห่วงรองไม้วอลนัท · ไร้โลโก้และชื่อร้าน'
-                            : 'ดริปเปอร์แก้วใสพร้อมเหยือกแก้วและขาตั้งสตูดิโอดั้งเดิม'),
-                  style: _gSans(size: 11.5, color: a.textSub),
+                  _draft.detailSummary,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: _gSans(size: 11, color: a.textSub, height: 1.3),
                 ),
               ],
             ),
@@ -533,8 +582,8 @@ class _DripperShowerCustomizerPageState
   }
 
   Widget _buildDripperTab(BrewV3Appearance a) {
-    final bool isLampang = _draft.isLampangEdition;
-    final bool isClear = _draft.isClearGlassEdition;
+    final DripperOption activeDripper = _draft.activeDripper;
+    final bool isLampang = activeDripper.isLampang;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -574,7 +623,7 @@ class _DripperShowerCustomizerPageState
               ),
               const SizedBox(height: 4),
               Text(
-                'ทรงกรวยร่องเกลียวโค้ง วางแนบห่วงไม้วอลนัท ลายไก่วาดใหม่ไร้โลโก้ พร้อมเหยือกเข้าคู่',
+                'เลือกเฉพาะดริปเปอร์ได้อย่างอิสระ ไม่บังคับเหยือกตราไก่ · วางบนห่วงไม้วอลนัทเข้าได้กับทุกเหยือก',
                 style: _gSans(size: 11.2, color: a.textSub, height: 1.3),
               ),
               const SizedBox(height: 10),
@@ -584,17 +633,22 @@ class _DripperShowerCustomizerPageState
                     if (i > 0) const SizedBox(width: 8),
                     Expanded(
                       child: _LampangColorwayTile(
-                        tileKey: Key('gear-lampang-${LampangRoosterColorway.values[i].id}'),
+                        tileKey: Key(
+                          'gear-lampang-${LampangRoosterColorway.values[i].id}',
+                        ),
                         colorway: LampangRoosterColorway.values[i],
                         selected:
-                            isLampang &&
-                            _draft.lampangColorway ==
-                                LampangRoosterColorway.values[i],
+                            activeDripper ==
+                            DripperOption.fromLampangColorway(
+                              LampangRoosterColorway.values[i],
+                            ),
                         angle: _angle,
                         isCarafeOnly: false,
                         appearance: a,
-                        onTap: () => _update(
-                          BrewGearConfig.lampang(LampangRoosterColorway.values[i]),
+                        onTap: () => _selectDripper(
+                          DripperOption.fromLampangColorway(
+                            LampangRoosterColorway.values[i],
+                          ),
                         ),
                       ),
                     ),
@@ -605,24 +659,35 @@ class _DripperShowerCustomizerPageState
           ),
         ),
         const SizedBox(height: 10),
-        _ClearGlassOptionCard(
+        _GearOptionCard(
           cardKey: const Key('gear-dripper-clear-glass'),
           assetPath: _angle == GearPreviewAngle.top
               ? kClearSwitchDripperTopAsset
-              : kClearSwitchDripperSideAsset,
-          title: 'แบบใส · แก้วใสสวิตช์',
-          subtitle: 'แก้วบอโรซิลิเกตร่องเกลียว ฐานซิลิโคนดำพร้อมก้านสวิตช์ใส (คู่เหยือกแก้วใส)',
-          selected: isClear,
+              : kClearSwitchDripperFilledSideAsset,
+          title: 'แบบใส · แก้วใสสวิตช์ (พร้อมผงกาแฟ)',
+          subtitle:
+              'แก้วบอโรซิลิเกตร่องเกลียว กระดาษกรอง + ผงกาแฟด้านใน ฐานซิลิโคนดำพร้อมก้านสวิตช์ใส',
+          selected: activeDripper == DripperOption.clearSwitch,
           appearance: a,
-          onTap: () => _update(BrewGearConfig.clearGlass),
+          onTap: () => _selectDripper(DripperOption.clearSwitch),
+        ),
+        const SizedBox(height: 10),
+        _GearOptionCard(
+          cardKey: const Key('gear-select-standard'),
+          assetPath: kStandardV60DripperCutoutAsset,
+          title: 'ชุดแก้วมาตรฐาน · V60 สตูดิโอ',
+          subtitle: 'ดริปเปอร์แก้วใสพร้อมกระดาษกรองและผงกาแฟ จับคู่ได้กับทุกเหยือก',
+          selected: activeDripper == DripperOption.standardV60,
+          appearance: a,
+          onTap: () => _selectDripper(DripperOption.standardV60),
         ),
       ],
     );
   }
 
   Widget _buildCarafeTab(BrewV3Appearance a) {
-    final bool isLampang = _draft.isLampangEdition;
-    final bool isClear = _draft.isClearGlassEdition;
+    final ServerOption activeServer = _draft.activeServer;
+    final bool isLampang = activeServer.isLampang;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -662,7 +727,7 @@ class _DripperShowerCustomizerPageState
               ),
               const SizedBox(height: 4),
               Text(
-                'เลือกเหยือกดริปกาแฟลายที่ชอบ ระบบจะสลับคู่สีดริปเปอร์และหน้าชงหลักให้เข้าชุดกันทันที',
+                'เลือกเหยือกแยกอิสระจากดริปเปอร์ได้ทันที มาพร้อมหลอดวัดระดับกาแฟและไอน้ำร้อนเคลื่อนไหว',
                 style: _gSans(size: 11.2, color: a.textSub, height: 1.3),
               ),
               const SizedBox(height: 10),
@@ -672,17 +737,22 @@ class _DripperShowerCustomizerPageState
                     if (i > 0) const SizedBox(width: 8),
                     Expanded(
                       child: _LampangColorwayTile(
-                        tileKey: Key('gear-carafe-${LampangRoosterColorway.values[i].id}'),
+                        tileKey: Key(
+                          'gear-carafe-${LampangRoosterColorway.values[i].id}',
+                        ),
                         colorway: LampangRoosterColorway.values[i],
                         selected:
-                            isLampang &&
-                            _draft.lampangColorway ==
-                                LampangRoosterColorway.values[i],
+                            activeServer ==
+                            ServerOption.fromLampangColorway(
+                              LampangRoosterColorway.values[i],
+                            ),
                         angle: GearPreviewAngle.side,
                         isCarafeOnly: true,
                         appearance: a,
-                        onTap: () => _update(
-                          BrewGearConfig.lampang(LampangRoosterColorway.values[i]),
+                        onTap: () => _selectServer(
+                          ServerOption.fromLampangColorway(
+                            LampangRoosterColorway.values[i],
+                          ),
                         ),
                       ),
                     ),
@@ -693,71 +763,27 @@ class _DripperShowerCustomizerPageState
           ),
         ),
         const SizedBox(height: 10),
-        _ClearGlassOptionCard(
+        _GearOptionCard(
           cardKey: const Key('gear-carafe-clear-glass'),
           assetPath: kClearGlassServerAsset,
-          title: 'แบบใส · เหยือกแก้วใส',
-          subtitle: 'แก้วบอโรซิลิเกตทรงคางหมูฐานกว้าง หูจับเหลี่ยมตรง ขีด 300/400/500 ml',
-          selected: isClear,
+          title: 'แบบใส · เหยือกแก้วใส (ขีด 300/400/500 ml)',
+          subtitle:
+              'แก้วบอโรซิลิเกตทรงคางหมูฐานกว้าง เห็นสายน้ำกาแฟและระดับน้ำอำพันสด ๆ',
+          selected: activeServer == ServerOption.clearGlass,
           appearance: a,
-          onTap: () => _update(BrewGearConfig.clearGlass),
+          onTap: () => _selectServer(ServerOption.clearGlass),
+        ),
+        const SizedBox(height: 10),
+        _GearOptionCard(
+          cardKey: const Key('gear-select-standard'),
+          assetPath: kStandardGlassServerCutoutAsset,
+          title: 'แบบใส · เหยือกแก้ว V60 มาตรฐาน',
+          subtitle: 'เหยือกแก้วทรงโค้งดั้งเดิม ใช้ได้กับดริปเปอร์กาไก่หรือสวิตช์ได้หมด',
+          selected: activeServer == ServerOption.standardGlass,
+          appearance: a,
+          onTap: () => _selectServer(ServerOption.standardGlass),
         ),
       ],
-    );
-  }
-
-  Widget _buildStandardOptionTile(BrewV3Appearance a) {
-    final bool selected =
-        !_draft.isLampangEdition && !_draft.isClearGlassEdition;
-    return Material(
-      animationDuration: const Duration(milliseconds: 120),
-      color: selected
-          ? BrewV3Colors.accent.withValues(alpha: 0.14)
-          : a.chartCard,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: selected ? BrewV3Colors.accent : a.chartBorder,
-          width: selected ? 1.6 : 1.0,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: const Key('gear-select-standard'),
-        onTap: _reset,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          child: Row(
-            children: <Widget>[
-              Icon(
-                selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                color: selected ? BrewV3Colors.accent : a.textSub,
-                size: 20,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'ใช้ชุดแก้วมาตรฐาน (V60 สตูดิโอ)',
-                      style: _gSans(
-                        size: 13.5,
-                        weight: FontWeight.w700,
-                        color: a.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      'กลับไปใช้ดริปเปอร์แก้วใสและเหยือกแก้วดั้งเดิม',
-                      style: _gSans(size: 11, color: a.textSub),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
@@ -822,7 +848,7 @@ class _DripperShowerCustomizerPageState
             children: <Widget>[
               OutlinedButton(
                 key: const Key('gear-reset-button'),
-                onPressed: _reset,
+                onPressed: _resetAll,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: a.textPrimary,
                   side: BorderSide(color: a.buttonBorder),
@@ -890,6 +916,454 @@ class _DripperShowerCustomizerPageState
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Live animated hero preview showing the exact selected dripper + server
+/// composition (or zoomed carafe on Tab 2) with rising backlit amber coffee,
+/// ripples, falling amber stream, curling steam wisps, and volume gauge.
+class _AnimatedPreviewStage extends StatelessWidget {
+  const _AnimatedPreviewStage({
+    required this.config,
+    required this.showCarafeOnly,
+    required this.phase,
+    required this.appearance,
+  });
+
+  final BrewGearConfig config;
+  final bool showCarafeOnly;
+  final Animation<double> phase;
+  final BrewV3Appearance appearance;
+
+  @override
+  Widget build(BuildContext context) {
+    final DripperOption dripper = config.activeDripper;
+    final ServerOption server = config.activeServer;
+
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment(0, 0.16),
+          radius: 0.85,
+          colors: <Color>[
+            Color(0xFF331A0A),
+            Color(0xFF0E0B09),
+            Color(0xFF050506),
+          ],
+          stops: <double>[0.0, 0.56, 1.0],
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints box) {
+          final double w = box.maxWidth;
+          final double h = box.maxHeight;
+          final double cx = w * 0.5;
+
+          const BrewViewState previewState = BrewViewState(
+            demoMode: true,
+            lightOn: true,
+            weightGrams: 165,
+            elapsed: Duration(seconds: 95),
+            flowGramsPerSecond: 3.1,
+            targetGrams: 300,
+            doseGrams: 20,
+            isBrewing: true,
+            primaryLabel: 'Stop',
+            canReset: true,
+          );
+
+          if (showCarafeOnly) {
+            final Rect srvRect = switch (server) {
+              ServerOption.clearGlass => Rect.fromCenter(
+                center: Offset(cx + 14, h * 0.56),
+                width: 174,
+                height: 141,
+              ),
+              ServerOption.standardGlass => Rect.fromCenter(
+                center: Offset(cx + 10, h * 0.56),
+                width: 178,
+                height: 154,
+              ),
+              _ => Rect.fromCenter(
+                center: Offset(cx + 8, h * 0.56),
+                width: 176,
+                height: 156,
+              ),
+            };
+            final double mouthX = switch (server) {
+              ServerOption.clearGlass => srvRect.left + srvRect.width * 0.395,
+              ServerOption.standardGlass => srvRect.left + srvRect.width * 0.40,
+              _ => srvRect.left + srvRect.width * 0.41,
+            };
+            final ServerLiquidProfile? glassProfile =
+                server == ServerOption.clearGlass
+                ? ServerLiquidProfile.clearGlassCutout(
+                    srvRect,
+                    spoutX: mouthX,
+                    spoutY: srvRect.top + 8,
+                    drawLabels: false,
+                  )
+                : (server == ServerOption.standardGlass
+                      ? ServerLiquidProfile.standardGlassCutout(
+                          srvRect,
+                          spoutX: mouthX,
+                          spoutY: srvRect.top + 8,
+                          drawLabels: false,
+                        )
+                      : null);
+
+            return Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                if (glassProfile != null)
+                  CustomPaint(
+                    painter: _PreviewAnimationPainter(
+                      state: previewState,
+                      phase: phase,
+                      appearance: appearance,
+                      glassProfile: glassProfile,
+                      paintLiquid: true,
+                      paintStream: false,
+                      paintSteam: false,
+                      ceramicGaugeRect: null,
+                      steamCenter: Offset(mouthX, srvRect.top),
+                    ),
+                  ),
+                Positioned.fromRect(
+                  rect: srvRect,
+                  child: Image.asset(
+                    server.cutoutAsset,
+                    key: const Key('gear-carafe-hero-image'),
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.high,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+                CustomPaint(
+                  painter: _PreviewAnimationPainter(
+                    state: previewState,
+                    phase: phase,
+                    appearance: appearance,
+                    glassProfile: glassProfile,
+                    paintLiquid: false,
+                    paintStream: glassProfile != null,
+                    paintSteam: true,
+                    ceramicGaugeRect: glassProfile == null
+                        ? Rect.fromLTWH(srvRect.left - 24, srvRect.top + 20, 10, srvRect.height - 32)
+                        : null,
+                    steamCenter: Offset(mouthX, srvRect.top + 10),
+                  ),
+                ),
+              ],
+            );
+          }
+
+          // Full assembled Dripper + Server combo (side view) with live animation!
+          final double floorY = h - 18.0;
+          final Rect srvRect = switch (server) {
+            ServerOption.clearGlass => Rect.fromLTWH(
+              cx - 50,
+              floorY - 101,
+              126,
+              102,
+            ),
+            ServerOption.standardGlass => Rect.fromLTWH(
+              cx - 56,
+              floorY - 108,
+              128,
+              110,
+            ),
+            _ => Rect.fromLTWH(cx - 56, floorY - 110, 128, 112),
+          };
+          final double mouthX = switch (server) {
+            ServerOption.clearGlass => srvRect.left + srvRect.width * 0.395,
+            ServerOption.standardGlass => srvRect.left + srvRect.width * 0.40,
+            _ => srvRect.left + srvRect.width * 0.41,
+          };
+          final double mouthY = srvRect.top + srvRect.height * 0.125;
+
+          final Rect collarRect = Rect.fromCenter(
+            center: Offset(mouthX, mouthY + 1),
+            width: 108,
+            height: 27,
+          );
+          final Rect dripperRect = switch (dripper) {
+            DripperOption.clearSwitch => Rect.fromLTWH(
+              mouthX - 51,
+              mouthY - 96,
+              102,
+              120,
+            ),
+            DripperOption.standardV60 => Rect.fromLTWH(
+              mouthX - 52,
+              mouthY - 90,
+              104,
+              92,
+            ),
+            _ => Rect.fromLTWH(mouthX - 54, mouthY - 72, 122, 79),
+          };
+
+          final double spoutY = switch (dripper) {
+            DripperOption.clearSwitch => dripperRect.bottom - 3,
+            DripperOption.standardV60 => dripperRect.bottom - 2,
+            _ => mouthY + 6,
+          };
+
+          final ServerLiquidProfile? glassProfile =
+              server == ServerOption.clearGlass
+              ? ServerLiquidProfile.clearGlassCutout(
+                  srvRect,
+                  spoutX: mouthX,
+                  spoutY: math.min(spoutY, mouthY + 14),
+                  drawLabels: false,
+                )
+              : (server == ServerOption.standardGlass
+                    ? ServerLiquidProfile.standardGlassCutout(
+                        srvRect,
+                        spoutX: mouthX,
+                        spoutY: math.min(spoutY, mouthY + 12),
+                        drawLabels: false,
+                      )
+                    : null);
+
+          return Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              // Ground contact shadow.
+              Positioned(
+                left: mouthX - 58,
+                top: floorY - 5,
+                width: 116,
+                height: 12,
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      radius: 0.72,
+                      colors: <Color>[Color(0xBB000000), Color(0x00000000)],
+                    ),
+                  ),
+                ),
+              ),
+              if (glassProfile != null)
+                CustomPaint(
+                  painter: _PreviewAnimationPainter(
+                    state: previewState,
+                    phase: phase,
+                    appearance: appearance,
+                    glassProfile: glassProfile,
+                    paintLiquid: true,
+                    paintStream: false,
+                    paintSteam: false,
+                    ceramicGaugeRect: null,
+                    steamCenter: Offset(mouthX, dripperRect.top + 8),
+                  ),
+                ),
+              Positioned.fromRect(
+                rect: srvRect,
+                child: Image.asset(
+                  server.cutoutAsset,
+                  fit: BoxFit.fill,
+                  filterQuality: FilterQuality.high,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+              CustomPaint(
+                painter: _PreviewAnimationPainter(
+                  state: previewState,
+                  phase: phase,
+                  appearance: appearance,
+                  glassProfile: glassProfile,
+                  paintLiquid: false,
+                  paintStream: glassProfile != null,
+                  paintSteam: false,
+                  ceramicGaugeRect: glassProfile == null
+                      ? Rect.fromLTWH(srvRect.left - 24, srvRect.top + 16, 9, srvRect.height - 26)
+                      : null,
+                  steamCenter: Offset(mouthX, dripperRect.top + 8),
+                ),
+              ),
+              if (dripper.needsWalnutCollar)
+                Positioned.fromRect(
+                  rect: collarRect,
+                  child: Image.asset(
+                    kWalnutCollarAsset,
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.high,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+              Positioned.fromRect(
+                rect: dripperRect,
+                child: Image.asset(
+                  dripper.sideAsset,
+                  key: dripper == DripperOption.clearSwitch
+                      ? const Key('gear-clear-dripper-hero-image')
+                      : null,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+              CustomPaint(
+                painter: _PreviewAnimationPainter(
+                  state: previewState,
+                  phase: phase,
+                  appearance: appearance,
+                  glassProfile: null,
+                  paintLiquid: false,
+                  paintStream: false,
+                  paintSteam: true,
+                  ceramicGaugeRect: null,
+                  steamCenter: Offset(mouthX, dripperRect.top + 6),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _PreviewAnimationPainter extends CustomPainter {
+  _PreviewAnimationPainter({
+    required this.state,
+    required this.phase,
+    required this.appearance,
+    required this.glassProfile,
+    required this.paintLiquid,
+    required this.paintStream,
+    required this.paintSteam,
+    required this.ceramicGaugeRect,
+    required this.steamCenter,
+  }) : super(repaint: phase);
+
+  final BrewViewState state;
+  final Animation<double> phase;
+  final BrewV3Appearance appearance;
+  final ServerLiquidProfile? glassProfile;
+  final bool paintLiquid;
+  final bool paintStream;
+  final bool paintSteam;
+  final Rect? ceramicGaugeRect;
+  final Offset steamCenter;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double p = phase.value;
+    final double phaseRad = p * 2.0 * math.pi;
+    final BrewVisualState visual = BrewVisualState.fromState(
+      state,
+      wavePhase: p,
+    );
+
+    if (glassProfile != null) {
+      if (paintLiquid) {
+        StudioOverlayPainter.paintLiquidOnly(
+          canvas,
+          visual: visual,
+          phaseRad: phaseRad,
+          profile: glassProfile!,
+        );
+      }
+      if (paintStream) {
+        StudioOverlayPainter.paintStreamOnly(
+          canvas,
+          visual: visual,
+          phaseRad: phaseRad,
+          profile: glassProfile!,
+        );
+      }
+    }
+    if (ceramicGaugeRect != null) {
+      StudioOverlayPainter.paintCeramicLevelGauge(
+        canvas,
+        state: state,
+        visual: visual,
+        phaseRad: phaseRad,
+        appearance: appearance,
+        rect: ceramicGaugeRect!,
+        showLabels: true,
+      );
+    }
+    if (paintSteam) {
+      StudioOverlayPainter.paintSteamWisps(
+        canvas,
+        center: steamCenter,
+        spreadWidth: 74.0,
+        maxRise: 34.0,
+        phaseRad: phaseRad,
+        intensity: 0.92,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PreviewAnimationPainter oldDelegate) =>
+      oldDelegate.glassProfile != glassProfile ||
+      oldDelegate.paintLiquid != paintLiquid ||
+      oldDelegate.paintStream != paintStream ||
+      oldDelegate.paintSteam != paintSteam ||
+      oldDelegate.ceramicGaugeRect != ceramicGaugeRect ||
+      oldDelegate.steamCenter != steamCenter ||
+      oldDelegate.appearance != appearance;
+}
+
+class _PairChip extends StatelessWidget {
+  const _PairChip({
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.appearance,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final BrewV3Appearance appearance;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: active
+              ? BrewV3Colors.accent.withValues(alpha: 0.18)
+              : appearance.sheetButtonFill,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: active ? BrewV3Colors.accent : appearance.chartBorder,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(
+              icon,
+              size: 12,
+              color: active ? BrewV3Colors.accent : appearance.textSub,
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: _gSans(
+                size: 10.8,
+                weight: FontWeight.w700,
+                color: appearance.textPrimary,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1018,8 +1492,8 @@ class _SegmentTab extends StatelessWidget {
   }
 }
 
-class _ClearGlassOptionCard extends StatelessWidget {
-  const _ClearGlassOptionCard({
+class _GearOptionCard extends StatelessWidget {
+  const _GearOptionCard({
     required this.cardKey,
     required this.assetPath,
     required this.title,
@@ -1062,18 +1536,21 @@ class _ClearGlassOptionCard extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: ColoredBox(
-                  color: const Color(0xFF000000),
+                  color: const Color(0xFF0A0A0D),
                   child: SizedBox(
                     width: 68,
                     height: 68,
-                    child: Image.asset(
-                      assetPath,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.medium,
-                      gaplessPlayback: true,
-                      errorBuilder: (_, _, _) => Icon(
-                        Icons.coffee_rounded,
-                        color: appearance.textSub,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Image.asset(
+                        assetPath,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.medium,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, _, _) => Icon(
+                          Icons.coffee_rounded,
+                          color: appearance.textSub,
+                        ),
                       ),
                     ),
                   ),
@@ -1087,7 +1564,7 @@ class _ClearGlassOptionCard extends StatelessWidget {
                     Text(
                       title,
                       style: _gSans(
-                        size: 14,
+                        size: 13.8,
                         weight: FontWeight.w700,
                         color: appearance.textPrimary,
                       ),
@@ -1096,7 +1573,7 @@ class _ClearGlassOptionCard extends StatelessWidget {
                     Text(
                       subtitle,
                       style: _gSans(
-                        size: 11.2,
+                        size: 11.1,
                         color: appearance.textSub,
                         height: 1.3,
                       ),
@@ -1143,11 +1620,7 @@ class _LampangColorwayTile extends StatelessWidget {
         ? colorway.serverAsset
         : (angle == GearPreviewAngle.top
               ? colorway.dripperTopAsset
-              : colorway.assembledSideAsset);
-    final bool darkFrame =
-        !isCarafeOnly &&
-        colorway == LampangRoosterColorway.blackGold &&
-        angle != GearPreviewAngle.top;
+              : colorway.coneSideAsset);
 
     return Material(
       animationDuration: const Duration(milliseconds: 120),
@@ -1170,24 +1643,16 @@ class _LampangColorwayTile extends StatelessWidget {
           child: Column(
             children: <Widget>[
               SizedBox(
-                height: 76,
+                height: 70,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: ColoredBox(
-                    color: darkFrame
-                        ? const Color(0xFF060608)
-                        : Colors.transparent,
-                    child: Padding(
-                      padding: EdgeInsets.all(darkFrame ? 2 : 0),
-                      child: Image.asset(
-                        assetPath,
-                        fit: BoxFit.contain,
-                        filterQuality: FilterQuality.medium,
-                        errorBuilder: (_, _, _) => Icon(
-                          Icons.coffee_rounded,
-                          color: colorway.accentColor,
-                        ),
-                      ),
+                  child: Image.asset(
+                    assetPath,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.medium,
+                    errorBuilder: (_, _, _) => Icon(
+                      Icons.coffee_rounded,
+                      color: colorway.accentColor,
                     ),
                   ),
                 ),
@@ -1225,7 +1690,7 @@ class _LampangColorwayTile extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                isCarafeOnly ? 'เหยือกลายพิเศษ' : 'พร้อมเหยือก',
+                isCarafeOnly ? 'จับคู่ได้อิสระ' : 'เลือกเหยือกอิสระ',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: _gSans(size: 9.2, color: appearance.textSub),

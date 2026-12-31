@@ -120,7 +120,322 @@ abstract final class BrewStudioGeometry {
   static const Rect scaleOledRect = Rect.fromLTWH(116.0, 383.5, 128.0, 18.0);
 }
 
-/// Paints all dynamic overlays on top of the Option C studio photograph.
+/// Inner glass contour profile so the exact same backlit amber coffee liquid,
+/// ripples, meniscus, falling amber stream/droplets, volume ticks, and green
+/// dashed target line work authentically on every clear glass server.
+class ServerLiquidProfile {
+  const ServerLiquidProfile({
+    required this.spoutX,
+    required this.spoutY,
+    required this.floorY,
+    required this.topY,
+    required this.minX,
+    required this.maxX,
+    required this.ticksOnLeft,
+    required this.drawGlassReflections,
+    required this.volumeAnchors,
+    required this.leftWallAtY,
+    required this.rightWallAtY,
+    required this.innerPath,
+    this.tickScale = 1.0,
+    this.drawLabels = true,
+  });
+
+  final double spoutX;
+  final double spoutY;
+  final double floorY;
+  final double topY;
+  final double minX;
+  final double maxX;
+  final bool ticksOnLeft;
+  final bool drawGlassReflections;
+  final List<(double, double)> volumeAnchors;
+  final double Function(double y) leftWallAtY;
+  final double Function(double y) rightWallAtY;
+  final Path innerPath;
+  final double tickScale;
+  final bool drawLabels;
+
+  double liquidYForWeight(double weightGrams) {
+    final double w = weightGrams.clamp(0.0, 350.0);
+    for (int i = 0; i < volumeAnchors.length - 1; i++) {
+      final (double w0, double y0) = volumeAnchors[i];
+      final (double w1, double y1) = volumeAnchors[i + 1];
+      if (w <= w1) {
+        final double t = (w - w0) / (w1 - w0);
+        return y0 + (y1 - y0) * t;
+      }
+    }
+    return volumeAnchors.last.$2;
+  }
+
+  /// Default Option C studio photo (`brew_studio_option_c.jpg`).
+  static ServerLiquidProfile optionC() => ServerLiquidProfile(
+    spoutX: BrewStudioGeometry.spoutX,
+    spoutY: BrewStudioGeometry.spoutY,
+    floorY: BrewStudioGeometry.floorY,
+    topY: 271.0,
+    minX: 126.0,
+    maxX: 234.0,
+    ticksOnLeft: false,
+    drawGlassReflections: true,
+    volumeAnchors: BrewStudioGeometry._volumeAnchors,
+    leftWallAtY: BrewStudioGeometry.innerLeftXAtY,
+    rightWallAtY: BrewStudioGeometry.innerRightXAtY,
+    innerPath: BrewStudioGeometry.serverInnerPath(),
+  );
+
+  /// Full-bleed Clear Glass Switch studio photo (`brew_studio_clear_switch.jpg`).
+  /// Stream emerges straight beneath the matte-black silicone Switch collar at
+  /// `y = 286.0` inside the trapezoid carafe (`y_floor = 373.5`). Ticks sit on
+  /// the LEFT wall so they never overlap the printed `300/400/500 ml` marks.
+  static ServerLiquidProfile clearSwitchStudio() {
+    const List<(double, double)> anchors = <(double, double)>[
+      (0.0, 373.5),
+      (50.0, 362.5),
+      (100.0, 350.5),
+      (150.0, 338.0),
+      (200.0, 325.0),
+      (250.0, 311.5),
+      (300.0, 297.5),
+      (350.0, 286.5),
+    ];
+    double leftX(double y) {
+      if (y >= 361.0) return 137.0 + (y - 361.0) * 0.65;
+      if (y >= 344.0) return 128.0 + (y - 344.0) * 0.53;
+      if (y >= 325.0) return 131.5 - (y - 325.0) * 0.18;
+      if (y >= 297.5) return 137.5 - (y - 297.5) * 0.22;
+      return 140.0;
+    }
+
+    double rightX(double y) {
+      if (y >= 361.0) return 221.0 - (y - 361.0) * 0.65;
+      if (y >= 344.0) return 231.0 - (y - 344.0) * 0.59;
+      if (y >= 325.0) return 229.0 + (y - 325.0) * 0.11;
+      if (y >= 297.5) return 222.5 + (y - 297.5) * 0.24;
+      return 219.0;
+    }
+
+    final Path inner = Path()
+      ..moveTo(141.0, 284.0)
+      ..cubicTo(137.5, 297.0, 132.5, 316.0, 128.0, 336.0)
+      ..cubicTo(125.0, 349.0, 126.5, 359.0, 132.0, 366.5)
+      ..cubicTo(137.5, 372.5, 146.5, 374.5, 160.0, 375.0)
+      ..lineTo(199.0, 375.0)
+      ..cubicTo(212.5, 374.5, 221.5, 372.5, 227.0, 366.5)
+      ..cubicTo(232.5, 359.0, 233.5, 349.0, 230.5, 336.0)
+      ..cubicTo(226.0, 316.0, 221.5, 297.0, 217.5, 284.0)
+      ..close();
+
+    return ServerLiquidProfile(
+      spoutX: 180.0,
+      spoutY: 285.5,
+      floorY: 373.5,
+      topY: 284.0,
+      minX: 122.0,
+      maxX: 237.0,
+      ticksOnLeft: true,
+      drawGlassReflections: true,
+      volumeAnchors: anchors,
+      leftWallAtY: leftX,
+      rightWallAtY: rightX,
+      innerPath: inner,
+    );
+  }
+
+  /// Trapezoid clear glass range server cutout (`370×300`, tight crop; body
+  /// spans roughly `u = 0.06..0.72` horizontally, handle on the right).
+  static ServerLiquidProfile clearGlassCutout(
+    Rect rect, {
+    required double spoutX,
+    required double spoutY,
+    bool drawLabels = true,
+  }) {
+    final double l = rect.left;
+    final double t = rect.top;
+    final double w = rect.width;
+    final double h = rect.height;
+
+    final double neckL = l + w * 0.165;
+    final double neckR = l + w * 0.615;
+    final double midL = l + w * 0.115;
+    final double midR = l + w * 0.665;
+    final double bellyL = l + w * 0.065;
+    final double bellyR = l + w * 0.715;
+    final double baseL = l + w * 0.19;
+    final double baseR = l + w * 0.59;
+    final double topY = t + h * 0.13;
+    final double floorY = t + h * 0.945;
+
+    final Path inner = Path()
+      ..moveTo(neckL, topY)
+      ..cubicTo(
+        midL,
+        t + h * 0.36,
+        bellyL,
+        t + h * 0.62,
+        bellyL,
+        t + h * 0.78,
+      )
+      ..quadraticBezierTo(bellyL + w * 0.01, floorY, baseL, floorY)
+      ..lineTo(baseR, floorY)
+      ..quadraticBezierTo(bellyR - w * 0.01, floorY, bellyR, t + h * 0.78)
+      ..cubicTo(
+        bellyR,
+        t + h * 0.62,
+        midR,
+        t + h * 0.36,
+        neckR,
+        topY,
+      )
+      ..close();
+
+    double leftAt(double y) {
+      final double u = ((y - topY) / math.max(1.0, floorY - topY)).clamp(
+        0.0,
+        1.0,
+      );
+      if (u > 0.84) return bellyL + (baseL - bellyL) * ((u - 0.84) / 0.16);
+      return neckL + (bellyL - neckL) * (u / 0.84);
+    }
+
+    double rightAt(double y) {
+      final double u = ((y - topY) / math.max(1.0, floorY - topY)).clamp(
+        0.0,
+        1.0,
+      );
+      if (u > 0.84) return bellyR + (baseR - bellyR) * ((u - 0.84) / 0.16);
+      return neckR + (bellyR - neckR) * (u / 0.84);
+    }
+
+    final double usableH = floorY - topY;
+    final List<(double, double)> anchors = <(double, double)>[
+      (0.0, floorY),
+      (50.0, floorY - usableH * 0.11),
+      (100.0, floorY - usableH * 0.23),
+      (150.0, floorY - usableH * 0.36),
+      (200.0, floorY - usableH * 0.49),
+      (250.0, floorY - usableH * 0.62),
+      (300.0, floorY - usableH * 0.74),
+      (350.0, floorY - usableH * 0.85),
+    ];
+
+    return ServerLiquidProfile(
+      spoutX: spoutX,
+      spoutY: spoutY,
+      floorY: floorY,
+      topY: topY,
+      minX: bellyL - w * 0.02,
+      maxX: bellyR + w * 0.02,
+      ticksOnLeft: true,
+      drawGlassReflections: false,
+      volumeAnchors: anchors,
+      leftWallAtY: leftAt,
+      rightWallAtY: rightAt,
+      innerPath: inner,
+      tickScale: (w / 145.0).clamp(0.7, 1.15),
+      drawLabels: drawLabels,
+    );
+  }
+
+  /// Standard curved V60 glass server cutout (`323×280`, body spans roughly
+  /// `u = 0.08..0.72` horizontally, handle on the right).
+  static ServerLiquidProfile standardGlassCutout(
+    Rect rect, {
+    required double spoutX,
+    required double spoutY,
+    bool drawLabels = true,
+  }) {
+    final double l = rect.left;
+    final double t = rect.top;
+    final double w = rect.width;
+    final double h = rect.height;
+
+    final double neckL = l + w * 0.17;
+    final double neckR = l + w * 0.63;
+    final double midL = l + w * 0.12;
+    final double midR = l + w * 0.67;
+    final double bellyL = l + w * 0.07;
+    final double bellyR = l + w * 0.72;
+    final double baseL = l + w * 0.18;
+    final double baseR = l + w * 0.62;
+    final double topY = t + h * 0.13;
+    final double floorY = t + h * 0.94;
+
+    final Path inner = Path()
+      ..moveTo(neckL, topY)
+      ..cubicTo(
+        midL,
+        t + h * 0.35,
+        bellyL,
+        t + h * 0.60,
+        bellyL,
+        t + h * 0.77,
+      )
+      ..quadraticBezierTo(bellyL + w * 0.02, floorY, baseL, floorY)
+      ..lineTo(baseR, floorY)
+      ..quadraticBezierTo(bellyR - w * 0.02, floorY, bellyR, t + h * 0.77)
+      ..cubicTo(
+        bellyR,
+        t + h * 0.60,
+        midR,
+        t + h * 0.35,
+        neckR,
+        topY,
+      )
+      ..close();
+
+    double leftAt(double y) {
+      final double u = ((y - topY) / math.max(1.0, floorY - topY)).clamp(
+        0.0,
+        1.0,
+      );
+      if (u > 0.82) return bellyL + (baseL - bellyL) * ((u - 0.82) / 0.18);
+      return neckL + (bellyL - neckL) * (u / 0.82);
+    }
+
+    double rightAt(double y) {
+      final double u = ((y - topY) / math.max(1.0, floorY - topY)).clamp(
+        0.0,
+        1.0,
+      );
+      if (u > 0.82) return bellyR + (baseR - bellyR) * ((u - 0.82) / 0.18);
+      return neckR + (bellyR - neckR) * (u / 0.82);
+    }
+
+    final double usableH = floorY - topY;
+    final List<(double, double)> anchors = <(double, double)>[
+      (0.0, floorY),
+      (50.0, floorY - usableH * 0.12),
+      (100.0, floorY - usableH * 0.25),
+      (150.0, floorY - usableH * 0.40),
+      (200.0, floorY - usableH * 0.56),
+      (250.0, floorY - usableH * 0.72),
+      (300.0, floorY - usableH * 0.87),
+      (350.0, topY + usableH * 0.03),
+    ];
+
+    return ServerLiquidProfile(
+      spoutX: spoutX,
+      spoutY: spoutY,
+      floorY: floorY,
+      topY: topY,
+      minX: bellyL - w * 0.02,
+      maxX: bellyR + w * 0.02,
+      ticksOnLeft: false,
+      drawGlassReflections: false,
+      volumeAnchors: anchors,
+      leftWallAtY: leftAt,
+      rightWallAtY: rightAt,
+      innerPath: inner,
+      tickScale: (w / 140.0).clamp(0.7, 1.15),
+      drawLabels: drawLabels,
+    );
+  }
+}
+
+/// Paints all dynamic overlays on top of the Option C studio photograph,
+/// Clear Glass Switch studio scene, Lampang ceramic sets, and mixed cutouts.
 class StudioOverlayPainter {
   const StudioOverlayPainter._();
 
@@ -128,9 +443,11 @@ class StudioOverlayPainter {
     Canvas canvas, {
     required BrewViewState state,
     required BrewV3Appearance appearance,
+    ServerLiquidProfile? profile,
   }) {
-    _paintTargetLine(canvas, state, appearance);
-    _paintVolumeTicks(canvas, appearance);
+    final ServerLiquidProfile p = profile ?? ServerLiquidProfile.optionC();
+    _paintTargetLine(canvas, state, appearance, p);
+    _paintVolumeTicks(canvas, appearance, p);
   }
 
   static void paintMoving(
@@ -139,8 +456,9 @@ class StudioOverlayPainter {
     required BrewVisualState visual,
     required double phaseRad,
     required BrewV3Appearance appearance,
+    ServerLiquidProfile? profile,
   }) {
-    paintMovingLiquid(canvas, visual: visual, phaseRad: phaseRad);
+    paintMovingLiquid(canvas, visual: visual, phaseRad: phaseRad, profile: profile);
     paintDisplay(canvas, state: state, appearance: appearance);
   }
 
@@ -149,15 +467,255 @@ class StudioOverlayPainter {
     Canvas canvas, {
     required BrewVisualState visual,
     required double phaseRad,
+    ServerLiquidProfile? profile,
   }) {
+    final ServerLiquidProfile p = profile ?? ServerLiquidProfile.optionC();
     // Convert ticker-interpolated vector `visual.liquidY` (325 @ 0g -> 210 @ 300g)
     // back into smoothed grams without modifying BrewV3State or BrewV3Screen.
     final double smoothWeight = ((325.0 - visual.liquidY) / 115.0 * 300.0)
         .clamp(0.0, 350.0);
-    final double surfaceY = BrewStudioGeometry.liquidYForWeight(smoothWeight);
+    final double surfaceY = p.liquidYForWeight(smoothWeight);
 
-    _paintAmberLiquid(canvas, smoothWeight, surfaceY, phaseRad, visual);
-    _paintAmberStream(canvas, surfaceY, phaseRad, visual);
+    _paintAmberLiquid(canvas, smoothWeight, surfaceY, phaseRad, visual, p);
+    _paintAmberStream(canvas, surfaceY, phaseRad, visual, p);
+  }
+
+  /// Paints only the liquid body (useful when placing a transparent glass
+  /// cutout image BETWEEN the coffee body and the falling stream!).
+  static void paintLiquidOnly(
+    Canvas canvas, {
+    required BrewVisualState visual,
+    required double phaseRad,
+    required ServerLiquidProfile profile,
+  }) {
+    final double smoothWeight = ((325.0 - visual.liquidY) / 115.0 * 300.0)
+        .clamp(0.0, 350.0);
+    final double surfaceY = profile.liquidYForWeight(smoothWeight);
+    _paintAmberLiquid(canvas, smoothWeight, surfaceY, phaseRad, visual, profile);
+  }
+
+  /// Paints only the falling amber stream / droplets from spout into the pool.
+  static void paintStreamOnly(
+    Canvas canvas, {
+    required BrewVisualState visual,
+    required double phaseRad,
+    required ServerLiquidProfile profile,
+  }) {
+    final double smoothWeight = ((325.0 - visual.liquidY) / 115.0 * 300.0)
+        .clamp(0.0, 350.0);
+    final double surfaceY = profile.liquidYForWeight(smoothWeight);
+    _paintAmberStream(canvas, surfaceY, phaseRad, visual, profile);
+  }
+
+  /// Paints soft curling warm coffee steam wisps above ANY dripper rim so
+  /// every brew feels alive even with opaque ceramic Lampang carafes.
+  static void paintSteamWisps(
+    Canvas canvas, {
+    required Offset center,
+    required double spreadWidth,
+    required double maxRise,
+    required double phaseRad,
+    required double intensity,
+  }) {
+    final double clamped = intensity.clamp(0.0, 1.0);
+    if (clamped <= 0.02) {
+      return;
+    }
+    const int strandCount = 3;
+    for (int i = 0; i < strandCount; i++) {
+      final double norm = (phaseRad / (math.pi * 2.0) * 0.55 + i / strandCount) % 1.0;
+      final double alpha = math.sin(norm * math.pi) * (0.28 + 0.14 * clamped);
+      if (alpha <= 0.01) continue;
+
+      final double lane = (i - 1) * (spreadWidth * 0.28);
+      final double baseX = center.dx + lane;
+      final double baseY = center.dy - norm * (maxRise * 0.35);
+      final double rise = maxRise * (0.48 + norm * 0.42);
+      final double sway = math.sin(phaseRad * 1.15 + i * 2.1) * (5.5 + clamped * 3.5);
+
+      final Path wisp = Path()
+        ..moveTo(baseX, baseY)
+        ..cubicTo(
+          baseX - sway,
+          baseY - rise * 0.35,
+          baseX + sway * 1.1,
+          baseY - rise * 0.70,
+          baseX + sway * 0.35,
+          baseY - rise,
+        );
+
+      // Soft wide halo layer + crisp thin inner vapor curl (no blur pass).
+      canvas.drawPath(
+        wisp,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 7.5 + clamped * 2.5
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFFFFF3E4).withValues(alpha: alpha * 0.22),
+      );
+      canvas.drawPath(
+        wisp,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.2 + clamped * 1.2
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFFFFF6EB).withValues(alpha: alpha * 0.42),
+      );
+    }
+  }
+
+  /// Paints a sleek smoked-glass vertical amber volume tube alongside an
+  /// opaque ceramic Lampang carafe so users still see real-time rising coffee
+  /// level, wave meniscus, animated falling drip pulse, `100/200/300 g` ticks,
+  /// and the green dashed target marker cleanly on screen.
+  static void paintCeramicLevelGauge(
+    Canvas canvas, {
+    required BrewViewState state,
+    required BrewVisualState visual,
+    required double phaseRad,
+    required BrewV3Appearance appearance,
+    required Rect rect,
+    bool showLabels = true,
+  }) {
+    final RRect capsule = RRect.fromRectAndRadius(
+      rect,
+      Radius.circular(rect.width * 0.5),
+    );
+    final double smoothWeight = ((325.0 - visual.liquidY) / 115.0 * 300.0)
+        .clamp(0.0, 350.0);
+    final double fillFrac = (smoothWeight / 350.0).clamp(0.0, 1.0);
+
+    // Subtle recessed smoked-glass tube backdrop.
+    canvas.drawRRect(
+      capsule.inflate(0.9),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0
+        ..color = Colors.white.withValues(alpha: appearance.isLight ? 0.35 : 0.22),
+    );
+    canvas.drawRRect(
+      capsule,
+      Paint()
+        ..color = appearance.isLight
+            ? const Color(0xFF2B2018).withValues(alpha: 0.22)
+            : const Color(0xCC0A0A0D),
+    );
+
+    canvas.save();
+    canvas.clipRRect(capsule);
+
+    // Animated falling amber droplet inside the empty top zone while pouring.
+    if (visual.isPouring) {
+      final double surfaceY = rect.bottom - rect.height * fillFrac;
+      final double travel = math.max(8.0, surfaceY - rect.top);
+      final double flow = visual.flowGramsPerSecond.clamp(0.4, 8.0);
+      final int drops = flow < 1.5 ? 2 : 3;
+      for (int i = 0; i < drops; i++) {
+        final double t = (visual.wavePhase * (0.95 + flow * 0.35) + i / drops) % 1.0;
+        final double dy = rect.top + travel * math.pow(t, 1.5).toDouble();
+        _drawGlowingDrop(
+          canvas,
+          Offset(rect.center.dx, dy),
+          math.min(2.1, rect.width * 0.26),
+          math.min(3.4, rect.width * 0.42),
+        );
+      }
+    }
+
+    // Rising backlit amber coffee column with gentle meniscus wave.
+    if (visual.hasLiquid && fillFrac > 0.008) {
+      final double surfaceY = rect.bottom - rect.height * fillFrac;
+      final double waveAmp = visual.isPouring ? 1.6 : 0.45;
+      final Path col = Path()..moveTo(rect.left - 1, surfaceY);
+      for (double x = rect.left - 1; x <= rect.right + 1; x += 2.0) {
+        col.lineTo(
+          x,
+          surfaceY + math.sin((x - rect.left) * 0.7 + phaseRad * 1.4) * waveAmp,
+        );
+      }
+      col
+        ..lineTo(rect.right + 1, rect.bottom + 1)
+        ..lineTo(rect.left - 1, rect.bottom + 1)
+        ..close();
+
+      canvas.drawPath(
+        col,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: const <Color>[
+              Color(0xFFFFB85E),
+              Color(0xFFD66A12),
+              Color(0xFF6B2404),
+            ],
+            stops: const <double>[0.0, 0.28, 1.0],
+          ).createShader(Rect.fromLTRB(rect.left, surfaceY, rect.right, rect.bottom)),
+      );
+      canvas.drawLine(
+        Offset(rect.left, surfaceY),
+        Offset(rect.right, surfaceY),
+        Paint()
+          ..color = const Color(0xFFFFEBC2).withValues(alpha: 0.78)
+          ..strokeWidth = 1.2,
+      );
+    }
+
+    // Faint vertical glass sheen highlight.
+    canvas.drawRect(
+      Rect.fromLTWH(rect.left + 1.4, rect.top, 1.4, rect.height),
+      Paint()..color = Colors.white.withValues(alpha: 0.14),
+    );
+    canvas.restore();
+
+    // Target green dashed marker tick across the tube.
+    if (state.showTargetLine && state.targetGrams != null) {
+      final double tf = (state.targetGrams! / 350.0).clamp(0.0, 1.0);
+      final double ty = rect.bottom - rect.height * tf;
+      canvas.drawLine(
+        Offset(rect.left - 2.5, ty),
+        Offset(rect.right + 2.5, ty),
+        Paint()
+          ..color = const Color(0xBB050506)
+          ..strokeWidth = 3.0,
+      );
+      canvas.drawLine(
+        Offset(rect.left - 2.5, ty),
+        Offset(rect.right + 2.5, ty),
+        Paint()
+          ..color = appearance.targetGreen
+          ..strokeWidth = 1.6,
+      );
+    }
+
+    // Crisp `100 / 200 / 300` micro-ticks on the left of the tube.
+    for (final double g in const <double>[100, 200, 300]) {
+      final double f = (g / 350.0).clamp(0.0, 1.0);
+      final double y = rect.bottom - rect.height * f;
+      canvas.drawLine(
+        Offset(rect.left - 3.5, y),
+        Offset(rect.left + 1.0, y),
+        Paint()
+          ..color = appearance.textPrimary.withValues(alpha: 0.75)
+          ..strokeWidth = 1.0,
+      );
+      if (showLabels) {
+        _paintOutlinedText(
+          canvas,
+          g.toStringAsFixed(0),
+          x: rect.left - 5.0,
+          baselineY: y + 2.8,
+          fontSize: 7.5,
+          fontWeight: FontWeight.w700,
+          fill: appearance.textPrimary.withValues(alpha: 0.90),
+          stroke: appearance.isLight
+              ? const Color(0xCCFFFFFF)
+              : const Color(0xCC0A0705),
+          strokeWidth: 2.0,
+          alignEnd: true,
+        );
+      }
+    }
   }
 
   /// Paints only the digital scale OLED panel (repaints on packets / ticks).
@@ -177,6 +735,7 @@ class StudioOverlayPainter {
     double surfaceY,
     double phaseRad,
     BrewVisualState v,
+    ServerLiquidProfile p,
   ) {
     if (!v.hasLiquid || smoothWeight <= 0.25) {
       return;
@@ -184,11 +743,11 @@ class StudioOverlayPainter {
     final double flowFactor = (v.flowGramsPerSecond / 6.0).clamp(0.0, 1.0);
     final double waveAmp = v.isPouring ? (0.85 + flowFactor * 1.45) : 0.35;
 
-    final Path liquidPath = Path()..moveTo(126.0, surfaceY);
+    final Path liquidPath = Path()..moveTo(p.minX, surfaceY);
     final Path meniscusLine = Path();
     bool first = true;
-    for (double x = 126.0; x <= 234.0 + 1e-6; x += 4.0) {
-      final double dist = (x - BrewStudioGeometry.spoutX).abs();
+    for (double x = p.minX; x <= p.maxX + 1e-6; x += 4.0) {
+      final double dist = (x - p.spoutX).abs();
       final double ripple = v.isPouring
           ? math.sin(dist / 5.5 - phaseRad * 2.3) *
                 math.exp(-dist / 32.0) *
@@ -205,20 +764,19 @@ class StudioOverlayPainter {
       }
     }
     liquidPath
-      ..lineTo(234.0, 380.0)
-      ..lineTo(126.0, 380.0)
+      ..lineTo(p.maxX, p.floorY + 6.0)
+      ..lineTo(p.minX, p.floorY + 6.0)
       ..close();
 
-    final Path clip = BrewStudioGeometry.serverInnerPath();
     canvas.save();
-    canvas.clipPath(clip);
+    canvas.clipPath(p.innerPath);
 
-    final double depth = math.max(8.0, BrewStudioGeometry.floorY - surfaceY);
+    final double depth = math.max(8.0, p.floorY - surfaceY);
     final Rect liquidBounds = Rect.fromLTRB(
-      131.0,
+      p.minX,
       surfaceY - 3.0,
-      229.0,
-      374.0,
+      p.maxX,
+      p.floorY + 3.0,
     );
 
     // 1. Base translucent ruby-amber vertical body gradient.
@@ -256,10 +814,10 @@ class StudioOverlayPainter {
 
     // 3. Backlit warm amber core + glass-bottom overhead spotlight transmission.
     final Offset glowCenter = Offset(
-      BrewStudioGeometry.spoutX,
-      math.min(368.0, surfaceY + depth * 0.78),
+      p.spoutX,
+      math.min(p.floorY - 3.0, surfaceY + depth * 0.78),
     );
-    final double glowRadius = math.max(28.0, math.min(48.0, depth * 0.85));
+    final double glowRadius = math.max(24.0, math.min(48.0, depth * 0.85));
     canvas.drawCircle(
       glowCenter,
       glowRadius,
@@ -276,9 +834,9 @@ class StudioOverlayPainter {
     );
 
     // 4. Translucent surface oval depth plane (gives realistic glass perspective).
-    final double leftX = BrewStudioGeometry.innerLeftXAtY(surfaceY);
-    final double rightX = BrewStudioGeometry.innerRightXAtY(surfaceY);
-    final double surfaceWidth = math.max(30.0, rightX - leftX);
+    final double leftX = p.leftWallAtY(surfaceY);
+    final double rightX = p.rightWallAtY(surfaceY);
+    final double surfaceWidth = math.max(26.0, rightX - leftX);
     final Rect surfaceOval = Rect.fromCenter(
       center: Offset((leftX + rightX) / 2.0, surfaceY + 0.5),
       width: surfaceWidth,
@@ -304,7 +862,7 @@ class StudioOverlayPainter {
         final double alpha = (1.0 - rp) * (0.42 + flowFactor * 0.24);
         canvas.drawOval(
           Rect.fromCenter(
-            center: Offset(BrewStudioGeometry.spoutX, surfaceY + 0.4),
+            center: Offset(p.spoutX, surfaceY + 0.4),
             width: rx * 2.0,
             height: ry * 2.0,
           ),
@@ -334,37 +892,48 @@ class StudioOverlayPainter {
 
     // 7. Re-impose subtle soft studio glass reflections OVER the coffee so it
     //    looks unmistakably contained behind curved borosilicate glass.
-    //    Uses layered translucent strokes instead of MaskFilter.blur to avoid
-    //    expensive per-frame Gaussian blur passes on mobile GPUs.
-    final Path leftSpecPath = Path()
-      ..moveTo(153.0, 294.0)
-      ..quadraticBezierTo(145.0, 324.0, 147.0, 353.0);
-    canvas.drawPath(
-      leftSpecPath,
-      Paint()
+    if (p.drawGlassReflections) {
+      final double midY = (p.topY + p.floorY) * 0.5;
+      final Path leftSpecPath = Path()
+        ..moveTo(p.leftWallAtY(p.topY + 22) + 8.0, p.topY + 22)
+        ..quadraticBezierTo(
+          p.leftWallAtY(midY) + 9.0,
+          midY,
+          p.leftWallAtY(p.floorY - 18) + 8.0,
+          p.floorY - 18,
+        );
+      canvas.drawPath(
+        leftSpecPath,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 7.5
+          ..strokeCap = StrokeCap.round
+          ..color = Colors.white.withValues(alpha: 0.045),
+      );
+      canvas.drawPath(
+        leftSpecPath,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.5
+          ..strokeCap = StrokeCap.round
+          ..color = Colors.white.withValues(alpha: 0.085),
+      );
+      final Paint rightRim = Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 7.5
-        ..strokeCap = StrokeCap.round
-        ..color = Colors.white.withValues(alpha: 0.045),
-    );
-    canvas.drawPath(
-      leftSpecPath,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.5
-        ..strokeCap = StrokeCap.round
-        ..color = Colors.white.withValues(alpha: 0.085),
-    );
-    final Paint rightRim = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0
-      ..color = const Color(0xFFFFD099).withValues(alpha: 0.18);
-    canvas.drawPath(
-      Path()
-        ..moveTo(212.0, 300.0)
-        ..quadraticBezierTo(222.0, 330.0, 222.0, 350.0),
-      rightRim,
-    );
+        ..strokeWidth = 2.0
+        ..color = const Color(0xFFFFD099).withValues(alpha: 0.18);
+      canvas.drawPath(
+        Path()
+          ..moveTo(p.rightWallAtY(p.topY + 28) - 2.0, p.topY + 28)
+          ..quadraticBezierTo(
+            p.rightWallAtY(midY + 6) - 2.0,
+            midY + 6,
+            p.rightWallAtY(p.floorY - 22) - 2.0,
+            p.floorY - 22,
+          ),
+        rightRim,
+      );
+    }
 
     canvas.restore();
   }
@@ -376,15 +945,16 @@ class StudioOverlayPainter {
     double surfaceY,
     double phaseRad,
     BrewVisualState v,
+    ServerLiquidProfile p,
   ) {
     if (!v.isPouring) {
       return;
     }
-    const double x = BrewStudioGeometry.spoutX;
-    const double y1 = BrewStudioGeometry.spoutY;
+    final double x = p.spoutX;
+    final double y1 = p.spoutY;
     final double y2 = v.hasLiquid
         ? math.max(y1 + 2.0, surfaceY)
-        : BrewStudioGeometry.floorY - 2.0;
+        : p.floorY - 2.0;
     final double length = y2 - y1;
     if (length <= 1.0) {
       return;
@@ -406,7 +976,7 @@ class StudioOverlayPainter {
       final double beadScale = 0.72 + 0.32 * math.sin(phaseRad * 1.6);
       _drawGlowingDrop(
         canvas,
-        const Offset(x, y1 + 1.5),
+        Offset(x, y1 + 1.5),
         1.7 * beadScale,
         2.1 * beadScale,
       );
@@ -524,13 +1094,16 @@ class StudioOverlayPainter {
     Canvas canvas,
     BrewViewState state,
     BrewV3Appearance appearance,
+    ServerLiquidProfile p,
   ) {
     if (!state.showTargetLine || state.targetGrams == null) {
       return;
     }
-    final double y = BrewStudioGeometry.liquidYForWeight(state.targetGrams!);
-    final double minX = BrewStudioGeometry.innerLeftXAtY(y) + 2.0;
-    final double maxX = BrewStudioGeometry.innerRightXAtY(y) - 11.5;
+    final double y = p.liquidYForWeight(state.targetGrams!);
+    final double leftPad = p.ticksOnLeft ? 11.5 : 2.0;
+    final double rightPad = p.ticksOnLeft ? 2.0 : 11.5;
+    final double minX = p.leftWallAtY(y) + leftPad;
+    final double maxX = p.rightWallAtY(y) - rightPad;
     const double dash = 5.0;
     const double period = 9.0;
 
@@ -551,6 +1124,7 @@ class StudioOverlayPainter {
   static void _paintVolumeTicks(
     Canvas canvas,
     BrewV3Appearance appearance,
+    ServerLiquidProfile p,
   ) {
     final Paint halo = Paint()
       ..color = const Color(0xB3140A05)
@@ -571,27 +1145,35 @@ class StudioOverlayPainter {
     ];
 
     for (final (double grams, bool isMajor) in marks) {
-      final double y = BrewStudioGeometry.liquidYForWeight(grams);
-      final double rightX = BrewStudioGeometry.innerRightXAtY(y) - 1.5;
-      final double leftX = rightX - (isMajor ? 9.5 : 5.5);
+      final double y = p.liquidYForWeight(grams);
+      final double tickLen = (isMajor ? 9.5 : 5.5) * p.tickScale;
+      final double leftX;
+      final double rightX;
+      if (p.ticksOnLeft) {
+        leftX = p.leftWallAtY(y) + 1.5;
+        rightX = leftX + tickLen;
+      } else {
+        rightX = p.rightWallAtY(y) - 1.5;
+        leftX = rightX - tickLen;
+      }
       canvas.drawLine(Offset(leftX, y), Offset(rightX, y), halo);
       canvas.drawLine(Offset(leftX, y), Offset(rightX, y), tick);
 
-      if (isMajor) {
+      if (isMajor && p.drawLabels) {
         final String label = grams == 300 ? '300 g' : grams.toStringAsFixed(0);
-        final double textX = leftX - 3.5;
-        final double baselineY = y + 3.6;
+        final double textX = p.ticksOnLeft ? rightX + 3.5 : leftX - 3.5;
+        final double baselineY = y + 3.4 * p.tickScale;
         _paintOutlinedText(
           canvas,
           label,
           x: textX,
           baselineY: baselineY,
-          fontSize: 10.5,
+          fontSize: 10.2 * p.tickScale,
           fontWeight: FontWeight.w700,
           fill: Colors.white.withValues(alpha: 0.96),
           stroke: const Color(0xD9120804),
-          strokeWidth: 2.8,
-          alignEnd: true,
+          strokeWidth: 2.6,
+          alignEnd: !p.ticksOnLeft,
         );
       }
     }

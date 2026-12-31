@@ -787,7 +787,7 @@ class _GuidedLogbookPageState extends State<GuidedLogbookPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Text(
-                  'ชุดดริปเปอร์และชาวเวอร์',
+                  'ชุดดริปเปอร์และเหยือกดริปกาแฟ',
                   style: guidedSans(
                     size: 10.5,
                     weight: FontWeight.w700,
@@ -796,7 +796,7 @@ class _GuidedLogbookPageState extends State<GuidedLogbookPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  entry.brewGear!.activeDripperName,
+                  entry.brewGear!.shortSummary,
                   style: guidedSans(
                     size: 13,
                     weight: FontWeight.w700,

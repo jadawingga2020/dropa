@@ -338,14 +338,37 @@ class AppUpdateService {
     if (await partFile.exists()) await partFile.delete();
     if (await target.exists()) await target.delete();
 
-    final http.Request request = http.Request(
-      'GET',
-      Uri.parse(asset.downloadUrl),
-    );
-    request.headers['User-Agent'] = 'DROPA/${info.versionLabel}';
-    final http.StreamedResponse response = await _client
-        .send(request)
-        .timeout(const Duration(seconds: 30));
+    // Validate every redirect hop manually so redirects cannot leave HTTPS or
+    // the trusted GitHub release host allowlist.
+    Uri currentUri = Uri.parse(asset.downloadUrl);
+    http.StreamedResponse? response;
+    const int maxRedirects = 5;
+    for (int hop = 0; hop <= maxRedirects; hop++) {
+      if (!isTrustedUpdateUrl(currentUri.toString())) {
+        throw const UpdateException('Untrusted update download URL.');
+      }
+      final http.Request request = http.Request('GET', currentUri)
+        ..followRedirects = false
+        ..headers['User-Agent'] = 'DROPA/${info.versionLabel}';
+      final http.StreamedResponse hopResponse = await _client
+          .send(request)
+          .timeout(const Duration(seconds: 30));
+      final int code = hopResponse.statusCode;
+      if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+        final String? location = hopResponse.headers['location'];
+        await hopResponse.stream.drain<void>();
+        if (location == null || location.isEmpty || hop == maxRedirects) {
+          throw const UpdateException('Invalid update redirect.');
+        }
+        currentUri = currentUri.resolve(location);
+        continue;
+      }
+      response = hopResponse;
+      break;
+    }
+    if (response == null) {
+      throw const UpdateException('Too many update redirects.');
+    }
 
     if (response.statusCode != 200) {
       throw UpdateException(
@@ -431,7 +454,9 @@ class _DigestSink implements Sink<Digest> {
 }
 
 String _safeFileName(String name) {
-  final String cleaned = name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+  final String cleaned = name
+      .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_')
+      .replaceFirst(RegExp(r'^\.+'), '');
   if (cleaned.isEmpty) return 'dropa-update.apk';
   return cleaned.toLowerCase().endsWith('.apk') ? cleaned : '$cleaned.apk';
 }

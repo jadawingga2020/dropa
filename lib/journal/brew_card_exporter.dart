@@ -129,6 +129,11 @@ class DeviceBrewCardExportStore implements BrewCardExportStore {
     final String safe = safeJournalFileToken(baseName);
     final String fileName = 'dropa_brew_${safe}_$stamp.jpg';
     final File file = File('${dir.path}${Platform.pathSeparator}$fileName');
+    final String resolvedDir = dir.resolveSymbolicLinksSync();
+    if (!file.parent.path.startsWith(dir.path) ||
+        !resolvedDir.endsWith('brew_cards')) {
+      throw StateError('ตำแหน่งไฟล์การ์ดไม่ปลอดภัย');
+    }
     await file.writeAsBytes(jpegBytes, flush: true);
 
     String? shareError;
@@ -165,7 +170,13 @@ Future<Uint8List> captureBoundaryAsJpeg(
   if (renderObject is! RenderRepaintBoundary) {
     throw StateError('ไม่พบการ์ดสำหรับบันทึกเป็นรูปภาพ');
   }
-  final ui.Image image = await renderObject.toImage(pixelRatio: pixelRatio);
+  final ui.Image image = await renderObject.toImage(
+    pixelRatio: pixelRatio.clamp(1.0, 4.0),
+  );
+  if (image.width > 4096 || image.height > 4096) {
+    image.dispose();
+    throw StateError('ขนาดการ์ดใหญ่เกินกำหนด');
+  }
   try {
     final ByteData? byteData = await image.toByteData(
       format: ui.ImageByteFormat.rawRgba,

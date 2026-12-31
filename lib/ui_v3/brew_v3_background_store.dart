@@ -151,6 +151,13 @@ class DeviceBrewBackgroundStore implements BrewBackgroundStore {
           return;
         }
         final String name = _baseName(path);
+        if (!_isSafeSingleFileName(name)) {
+          await prefs.setString(modeKey, _modeTheme);
+          await prefs.setInt(themeKey, kBrewV3DefaultThemeId);
+          await prefs.remove(backgroundFileKey);
+          await _deletePreviousImage(previousName, keepName: null);
+          return;
+        }
         await prefs.setString(modeKey, _modeImage);
         await prefs.setString(backgroundFileKey, name);
         await _deletePreviousImage(previousName, keepName: name);
@@ -169,6 +176,10 @@ class DeviceBrewBackgroundStore implements BrewBackgroundStore {
     }
 
     final List<int> bytes = await picked.readAsBytes();
+    const int maxBackgroundBytes = 25 * 1024 * 1024;
+    if (bytes.isEmpty || bytes.length > maxBackgroundBytes) {
+      return null;
+    }
     final Directory dir = await _docsDir();
     final SharedPreferences prefs = await _prefs;
     final String? previousName = prefs.getString(backgroundFileKey);

@@ -470,6 +470,42 @@ void main() {
         }
       },
     );
+
+    test(
+      'downloadApk blocks redirects to untrusted non-GitHub hosts',
+      () async {
+        final Directory tempDir = await Directory.systemTemp.createTemp(
+          'dropa_update_',
+        );
+        addTearDown(() async {
+          if (await tempDir.exists()) await tempDir.delete(recursive: true);
+        });
+        final _StubClient client = _StubClient((_) async {
+          return http.StreamedResponse(
+            const Stream<List<int>>.empty(),
+            302,
+            headers: <String, String>{
+              'location': 'https://evil.example/fake.apk',
+            },
+          );
+        });
+        final AppUpdateService service = AppUpdateService(
+          client: client,
+          tempDirectoryProvider: () async => tempDir,
+        );
+
+        await expectLater(
+          service.downloadApk(_info()),
+          throwsA(
+            isA<UpdateException>().having(
+              (UpdateException e) => e.message,
+              'message',
+              contains('Untrusted'),
+            ),
+          ),
+        );
+      },
+    );
   });
 
   group('UpdateController', () {
