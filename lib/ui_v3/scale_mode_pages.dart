@@ -472,7 +472,7 @@ class _ScaleModeSheetState extends State<ScaleModeSheet> {
                   ),
                   subtitle: Text(
                     widget.activeGearSummary ??
-                        'กาไก่ลำปาง · แบบใสสวิตช์ · จับคู่ดริปเปอร์และเหยือกได้อิสระ',
+                        'ชุดแก้วมาตรฐาน · แก้วใสสวิตช์ · กาไก่ลำปาง 3 สี',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: _sans(size: 11.5, color: a.sheetSubText),

@@ -1150,7 +1150,7 @@ class StudioOverlayPainter {
       final double leftX;
       final double rightX;
       if (p.ticksOnLeft) {
-        leftX = p.leftWallAtY(y) + 1.5;
+        leftX = p.leftWallAtY(y) + 1.0;
         rightX = leftX + tickLen;
       } else {
         rightX = p.rightWallAtY(y) - 1.5;
@@ -1161,18 +1161,18 @@ class StudioOverlayPainter {
 
       if (isMajor && p.drawLabels) {
         final String label = grams == 300 ? '300 g' : grams.toStringAsFixed(0);
-        final double textX = p.ticksOnLeft ? rightX + 3.5 : leftX - 3.5;
-        final double baselineY = y + 3.4 * p.tickScale;
+        final double textX = p.ticksOnLeft ? rightX + 2.5 : leftX - 3.5;
+        final double baselineY = y + 3.1 * p.tickScale;
         _paintOutlinedText(
           canvas,
           label,
           x: textX,
           baselineY: baselineY,
-          fontSize: 10.2 * p.tickScale,
+          fontSize: (p.ticksOnLeft ? 8.6 : 10.2) * p.tickScale,
           fontWeight: FontWeight.w700,
-          fill: Colors.white.withValues(alpha: 0.96),
-          stroke: const Color(0xD9120804),
-          strokeWidth: 2.6,
+          fill: Colors.white.withValues(alpha: 0.94),
+          stroke: const Color(0xCC120804),
+          strokeWidth: p.ticksOnLeft ? 2.2 : 2.6,
           alignEnd: !p.ticksOnLeft,
         );
       }

@@ -295,8 +295,8 @@ class BrewV3Scene extends StatelessWidget {
                     appearance: appearance,
                     mode: DevicePaintMode.staticBack,
                     studioPhoto: useStudioPhoto,
-                    hideDefaultDripper: hasCustomGear,
-                    hideServerLiquid: hasCustomGear,
+                    hideDefaultDripper: useStudioPhoto && hasCustomGear,
+                    hideServerLiquid: useStudioPhoto && hasCustomGear,
                   ),
                 ),
               ),
@@ -311,8 +311,8 @@ class BrewV3Scene extends StatelessWidget {
                     visuals: visuals,
                     mode: DevicePaintMode.movingLiquid,
                     studioPhoto: useStudioPhoto,
-                    hideDefaultDripper: hasCustomGear,
-                    hideServerLiquid: hasCustomGear,
+                    hideDefaultDripper: useStudioPhoto && hasCustomGear,
+                    hideServerLiquid: useStudioPhoto && hasCustomGear,
                   ),
                 ),
               ),
@@ -327,7 +327,7 @@ class BrewV3Scene extends StatelessWidget {
                     visuals: visuals,
                     mode: DevicePaintMode.display,
                     studioPhoto: useStudioPhoto,
-                    hideDefaultDripper: hasCustomGear,
+                    hideDefaultDripper: useStudioPhoto && hasCustomGear,
                   ),
                 ),
               ),
@@ -340,12 +340,12 @@ class BrewV3Scene extends StatelessWidget {
                     appearance: appearance,
                     mode: DevicePaintMode.staticFront,
                     studioPhoto: useStudioPhoto,
-                    hideDefaultDripper: hasCustomGear,
-                    hideServerLiquid: hasCustomGear,
+                    hideDefaultDripper: useStudioPhoto && hasCustomGear,
+                    hideServerLiquid: useStudioPhoto && hasCustomGear,
                   ),
                 ),
               ),
-              if (hasCustomGear)
+              if (useStudioPhoto && hasCustomGear)
                 _BrewSceneGearOverlay(
                   config: effectiveGear,
                   scale: scale,
@@ -1590,7 +1590,7 @@ class _BrewSceneGearOverlay extends StatelessWidget {
     };
 
     final double spoutY = switch (dripper) {
-      DripperOption.clearSwitch => dripperRect.bottom - 3.0,
+      DripperOption.clearSwitch => dripperRect.bottom - 1.5,
       DripperOption.standardV60 => dripperRect.bottom - 2.0,
       _ => serverMouthY + 6.0,
     };
@@ -1599,13 +1599,13 @@ class _BrewSceneGearOverlay extends StatelessWidget {
         ? ServerLiquidProfile.clearGlassCutout(
             serverRect,
             spoutX: mouthCenterX,
-            spoutY: math.min(spoutY, serverMouthY + 14.0),
+            spoutY: math.min(spoutY, serverMouthY + 18.0),
           )
         : (server == ServerOption.standardGlass
               ? ServerLiquidProfile.standardGlassCutout(
                   serverRect,
                   spoutX: mouthCenterX,
-                  spoutY: math.min(spoutY, serverMouthY + 12.0),
+                  spoutY: math.min(spoutY, serverMouthY + 16.0),
                 )
               : null);
 

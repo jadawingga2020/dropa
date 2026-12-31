@@ -254,20 +254,33 @@ class _DripperShowerCustomizerPageState
             child: Column(
               children: <Widget>[
                 _buildHeader(a),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 2, 14, 0),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 460),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          _buildPreviewCard(a),
+                          const SizedBox(height: 8),
+                          _buildTabs(a),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Expanded(
                   child: SingleChildScrollView(
                     key: const Key('gear-scroll-view'),
-                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 460),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
-                            _buildPreviewCard(a),
-                            const SizedBox(height: 8),
-                            _buildTabs(a),
-                            const SizedBox(height: 8),
                             if (_activeTab == 0)
                               _buildDripperTab(a)
                             else
@@ -317,7 +330,7 @@ class _DripperShowerCustomizerPageState
                   ),
                 ),
                 Text(
-                  'จับคู่ดริปเปอร์และเหยือกอิสระ 25 แบบ',
+                  'ชุดจริง 5 แบบ · จับคู่ตรงรุ่นสวยสมจริงไร้ภาพซ้อน',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: _gSans(size: 11, color: a.textSub),
@@ -626,7 +639,7 @@ class _DripperShowerCustomizerPageState
               ),
               const SizedBox(height: 4),
               Text(
-                'เลือกเฉพาะดริปเปอร์ได้อย่างอิสระ ไม่บังคับเหยือกตราไก่ · วางบนห่วงไม้วอลนัทเข้าได้กับทุกเหยือก',
+                'แตะเลือกสีชุดที่ชอบ ระบบจะจับคู่ดริปเปอร์และเหยือกกาไก่ลายเดียวกันให้อัตโนมัติ',
                 style: _gSans(size: 11.2, color: a.textSub, height: 1.3),
               ),
               const SizedBox(height: 10),
@@ -667,19 +680,19 @@ class _DripperShowerCustomizerPageState
           assetPath: _angle == GearPreviewAngle.top
               ? kClearSwitchDripperTopAsset
               : kClearSwitchDripperFilledSideAsset,
-          title: 'แบบใส · แก้วใสสวิตช์ (พร้อมผงกาแฟ)',
+          title: 'แบบใส · แก้วใสสวิตช์',
           subtitle:
-              'แก้วบอโรซิลิเกตร่องเกลียว กระดาษกรอง + ผงกาแฟด้านใน ฐานซิลิโคนดำพร้อมก้านสวิตช์ใส',
+              'ใช้คู่กับเหยือกแก้วใสเท่านั้น · ฐานซิลิโคนดำและก้านสวิตช์ใส',
           selected: activeDripper == DripperOption.clearSwitch,
           appearance: a,
           onTap: () => _selectDripper(DripperOption.clearSwitch),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         _GearOptionCard(
           cardKey: const Key('gear-select-standard'),
-          assetPath: kStandardV60DripperCutoutAsset,
-          title: 'ชุดแก้วมาตรฐาน · V60 สตูดิโอ',
-          subtitle: 'ดริปเปอร์แก้วใสพร้อมกระดาษกรองและผงกาแฟ จับคู่ได้กับทุกเหยือก',
+          assetPath: kStandardV60StandThumbAsset,
+          title: 'ชุดแก้วมาตรฐาน · V60 (พร้อมขาตั้ง)',
+          subtitle: 'ดริปเปอร์แก้วใสบนขาตั้งเหล็กสีดำดั้งเดิมของ DROPA',
           selected: activeDripper == DripperOption.standardV60,
           appearance: a,
           onTap: () => _selectDripper(DripperOption.standardV60),
@@ -730,7 +743,7 @@ class _DripperShowerCustomizerPageState
               ),
               const SizedBox(height: 4),
               Text(
-                'เลือกเหยือกแยกอิสระจากดริปเปอร์ได้ทันที มาพร้อมหลอดวัดระดับกาแฟและไอน้ำร้อนเคลื่อนไหว',
+                'แตะเลือกเหยือกที่ชอบ ระบบจะสลับเป็นชุดดริปเปอร์ที่เข้าคู่กันให้อัตโนมัติ',
                 style: _gSans(size: 11.2, color: a.textSub, height: 1.3),
               ),
               const SizedBox(height: 10),
@@ -769,19 +782,18 @@ class _DripperShowerCustomizerPageState
         _GearOptionCard(
           cardKey: const Key('gear-carafe-clear-glass'),
           assetPath: kClearGlassServerAsset,
-          title: 'แบบใส · เหยือกแก้วใส (ขีด 300/400/500 ml)',
-          subtitle:
-              'แก้วบอโรซิลิเกตทรงคางหมูฐานกว้าง เห็นสายน้ำกาแฟและระดับน้ำอำพันสด ๆ',
+          title: 'แบบใส · เหยือกแก้วใส',
+          subtitle: 'คู่ดริปเปอร์แก้วใสสวิตช์เท่านั้น · ขีด 300/400/500 ml',
           selected: activeServer == ServerOption.clearGlass,
           appearance: a,
           onTap: () => _selectServer(ServerOption.clearGlass),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         _GearOptionCard(
           cardKey: const Key('gear-select-standard'),
-          assetPath: kStandardGlassServerCutoutAsset,
+          assetPath: kStandardGlassServerThumbAsset,
           title: 'แบบใส · เหยือกแก้ว V60 มาตรฐาน',
-          subtitle: 'เหยือกแก้วทรงโค้งดั้งเดิม ใช้ได้กับดริปเปอร์กาไก่หรือสวิตช์ได้หมด',
+          subtitle: 'คู่ชุดแก้วมาตรฐานพร้อมขาตั้งเหล็กสีดำดั้งเดิม',
           selected: activeServer == ServerOption.standardGlass,
           appearance: a,
           onTap: () => _selectServer(ServerOption.standardGlass),
@@ -1053,7 +1065,7 @@ class _AnimatedPreviewStage extends StatelessWidget {
                     appearance: appearance,
                     glassProfile: glassProfile,
                     paintLiquid: false,
-                    paintStream: glassProfile != null,
+                    paintStream: false,
                     paintSteam: true,
                     ceramicGaugeRect: glassProfile == null
                         ? Rect.fromLTWH(srvRect.left - 24, srvRect.top + 20, 10, srvRect.height - 32)
@@ -1062,6 +1074,78 @@ class _AnimatedPreviewStage extends StatelessWidget {
                   ),
                 ),
               ],
+            );
+          }
+
+          // Matched studio photographs (including the iconic default V60 WITH
+          // its black metal stand!) render directly from the real studio photo
+          // so the stand, walnut collar, and silicone Switch base are pristine!
+          if (config.isStandardPair ||
+              config.isClearSwitchPair ||
+              config.isMatchedLampangPair) {
+            final String sceneAsset = config.studioSceneAsset;
+            final ServerLiquidProfile? studioProfile = config.isStandardPair
+                ? ServerLiquidProfile.optionC()
+                : (config.isClearSwitchPair
+                      ? ServerLiquidProfile.clearSwitchStudio()
+                      : null);
+            final double steamY = config.isStandardPair
+                ? 135.0
+                : (config.isClearSwitchPair
+                      ? 149.0
+                      : (config.activeDripper == DripperOption.lampangBlack
+                            ? 166.0
+                            : 146.0));
+            return Center(
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: SizedBox(
+                  width: 360.0,
+                  height: 318.0,
+                  child: ClipRect(
+                    child: OverflowBox(
+                      alignment: Alignment.topCenter,
+                      minWidth: 360.0,
+                      maxWidth: 360.0,
+                      minHeight: 450.0,
+                      maxHeight: 450.0,
+                      child: Transform.translate(
+                        offset: const Offset(0, -108.0),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: <Widget>[
+                            Image.asset(
+                              sceneAsset,
+                              key: config.isClearSwitchPair
+                                  ? const Key('gear-clear-dripper-hero-image')
+                                  : null,
+                              fit: BoxFit.fill,
+                              filterQuality: FilterQuality.high,
+                              gaplessPlayback: true,
+                              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                            ),
+                            CustomPaint(
+                              painter: _PreviewAnimationPainter(
+                                state: previewState,
+                                phase: phase,
+                                appearance: appearance,
+                                glassProfile: studioProfile,
+                                paintLiquid: studioProfile != null,
+                                paintStream: studioProfile != null,
+                                paintSteam: true,
+                                ceramicGaugeRect: studioProfile == null
+                                    ? const Rect.fromLTWH(98.0, 266.0, 9.0, 94.0)
+                                    : null,
+                                steamCenter: Offset(180.0, steamY),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             );
           }
 
@@ -1122,8 +1206,8 @@ class _AnimatedPreviewStage extends StatelessWidget {
           };
 
           final double spoutY = switch (dripper) {
-            DripperOption.clearSwitch => dripperRect.bottom - 3,
-            DripperOption.standardV60 => dripperRect.bottom - 2,
+            DripperOption.clearSwitch => dripperRect.bottom - 1.5,
+            DripperOption.standardV60 => dripperRect.bottom - 2.0,
             _ => mouthY + 6,
           };
 
@@ -1132,14 +1216,14 @@ class _AnimatedPreviewStage extends StatelessWidget {
               ? ServerLiquidProfile.clearGlassCutout(
                   srvRect,
                   spoutX: mouthX,
-                  spoutY: math.min(spoutY, mouthY + 14),
+                  spoutY: math.min(spoutY, mouthY + 18),
                   drawLabels: false,
                 )
               : (server == ServerOption.standardGlass
                     ? ServerLiquidProfile.standardGlassCutout(
                         srvRect,
                         spoutX: mouthX,
-                        spoutY: math.min(spoutY, mouthY + 12),
+                        spoutY: math.min(spoutY, mouthY + 16),
                         drawLabels: false,
                       )
                     : null);
@@ -1704,7 +1788,7 @@ class _LampangColorwayTile extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                isCarafeOnly ? 'จับคู่ได้อิสระ' : 'เลือกเหยือกอิสระ',
+                isCarafeOnly ? 'คู่ดริปเปอร์เข้าชุด' : 'คู่เหยือกเข้าชุด',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: _gSans(size: 9.2, color: appearance.textSub),

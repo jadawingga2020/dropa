@@ -34,6 +34,10 @@ const String kStandardV60DripperCutoutAsset =
     'assets/images/gear/standard_v60_dripper_cutout.png';
 const String kStandardGlassServerCutoutAsset =
     'assets/images/gear/standard_glass_server_cutout.png';
+const String kStandardV60StandThumbAsset =
+    'assets/images/gear/standard_v60_stand_thumb.jpg';
+const String kStandardGlassServerThumbAsset =
+    'assets/images/gear/standard_glass_server_thumb.jpg';
 
 /// Clean standalone dark-walnut collar ring seated under Lampang ceramic cones.
 const String kWalnutCollarAsset = 'assets/images/gear/walnut_collar.png';
@@ -241,7 +245,7 @@ enum LampangRoosterColorway {
     id: 'lampang_white',
     label: 'ขาวด้านลายจุด',
     shortLabel: 'ขาวลายจุด',
-    subtitle: 'ไก่แดง หางดำ · เลือกคู่เหยือกได้อิสระ',
+    subtitle: 'ไก่แดง หางดำ · เหยือกกาไก่ลายเดียวกัน',
     swatchColor: Color(0xFFECE7DD),
     accentColor: Color(0xFFC9342B),
     hasCups: false,
@@ -257,7 +261,7 @@ enum LampangRoosterColorway {
     id: 'lampang_cream',
     label: 'ครีมเคลือบเงา',
     shortLabel: 'ครีมเงาขอบแดง',
-    subtitle: 'ไก่แดง หางดำ ขอบหูจับแดง · เลือกคู่เหยือกได้อิสระ',
+    subtitle: 'ไก่แดง หางดำ ขอบหูจับแดง · เหยือกกาไก่ลายเดียวกัน',
     swatchColor: Color(0xFFF1E8D2),
     accentColor: Color(0xFFD14030),
     hasCups: false,
@@ -273,7 +277,7 @@ enum LampangRoosterColorway {
     id: 'lampang_black',
     label: 'ดำด้าน',
     shortLabel: 'ดำหางทอง',
-    subtitle: 'ไก่แดง หางสีทอง · เลือกคู่เหยือกได้อิสระ',
+    subtitle: 'ไก่แดง หางสีทอง · เหยือกกาไก่ลายเดียวกัน',
     swatchColor: Color(0xFF232426),
     accentColor: Color(0xFFD4AE5C),
     hasCups: false,
@@ -802,29 +806,44 @@ class BrewGearConfig {
     showerHeightMm: showerHeightMm,
   );
 
-  /// Convenience factory for any independent dripper + server combination.
+  /// Enforces authentic single-shot studio pairing rules:
+  ///  * Lampang Rooster dripper ↔ its own matching rooster carafe only.
+  ///  * Clear Glass Switch dripper ↔ Clear Glass range server only.
+  ///  * Standard V60 (+ black metal stand) ↔ Standard Glass server only.
+  static ServerOption matchedServerFor(DripperOption dripper) =>
+      switch (dripper) {
+        DripperOption.standardV60 => ServerOption.standardGlass,
+        DripperOption.clearSwitch => ServerOption.clearGlass,
+        DripperOption.lampangWhite => ServerOption.lampangWhite,
+        DripperOption.lampangCream => ServerOption.lampangCream,
+        DripperOption.lampangBlack => ServerOption.lampangBlack,
+      };
+
+  /// Reverse lookup: tapping a carafe selects its exact matching dripper set.
+  static DripperOption matchedDripperFor(ServerOption server) =>
+      switch (server) {
+        ServerOption.standardGlass => DripperOption.standardV60,
+        ServerOption.clearGlass => DripperOption.clearSwitch,
+        ServerOption.lampangWhite => DripperOption.lampangWhite,
+        ServerOption.lampangCream => DripperOption.lampangCream,
+        ServerOption.lampangBlack => DripperOption.lampangBlack,
+      };
+
+  /// Convenience factory for a matched real-studio gear combination.
   factory BrewGearConfig.pair({
     required DripperOption dripper,
-    required ServerOption server,
+    ServerOption? server,
     String? presetName,
   }) {
-    final bool matchedLampang =
-        dripper.isLampang &&
-        server.isLampang &&
-        dripper.lampangColorway == server.lampangColorway;
-    final bool matchedClear =
-        dripper == DripperOption.clearSwitch &&
-        server == ServerOption.clearGlass;
+    final ServerOption matchedServer = matchedServerFor(dripper);
     final LampangRoosterColorway cw =
-        dripper.lampangColorway ??
-        server.lampangColorway ??
-        LampangRoosterColorway.creamGlossy;
+        dripper.lampangColorway ?? LampangRoosterColorway.creamGlossy;
     return BrewGearConfig(
-      isLampangEdition: matchedLampang || dripper.isLampang,
-      isClearGlassEdition: matchedClear,
+      isLampangEdition: dripper.isLampang,
+      isClearGlassEdition: dripper == DripperOption.clearSwitch,
       lampangColorway: cw,
       dripperOption: dripper,
-      serverOption: server,
+      serverOption: matchedServer,
       dripperStyle: DripperStyle.cone60Spiral,
       material: dripper.isLampang
           ? DripperMaterial.ceramic
@@ -910,17 +929,15 @@ class BrewGearConfig {
     return kBrewStudioEmptyScaleAsset;
   }
 
-  /// Returns a copy with ONLY the dripper changed (preserving the server!).
+  /// Returns a matched config for [next] dripper and its own matching server.
   BrewGearConfig withDripper(DripperOption next) => BrewGearConfig.pair(
     dripper: next,
-    server: activeServer,
     presetName: null,
   );
 
-  /// Returns a copy with ONLY the server changed (preserving the dripper!).
+  /// Returns a matched config for [next] server and its own matching dripper.
   BrewGearConfig withServer(ServerOption next) => BrewGearConfig.pair(
-    dripper: activeDripper,
-    server: next,
+    dripper: matchedDripperFor(next),
     presetName: null,
   );
 
@@ -1108,7 +1125,6 @@ class BrewGearConfig {
       json['lampangColorway'] as String?,
     );
     final Object? rawDripper = json['dripperOption'];
-    final Object? rawServer = json['serverOption'];
     final DripperOption resolvedDripper = rawDripper is String
         ? DripperOption.fromId(rawDripper)
         : (legacyClear
@@ -1116,25 +1132,18 @@ class BrewGearConfig {
               : (legacyLampang
                     ? DripperOption.fromLampangColorway(legacyCw)
                     : DripperOption.standardV60));
-    final ServerOption resolvedServer = rawServer is String
-        ? ServerOption.fromId(rawServer)
-        : (legacyClear
-              ? ServerOption.clearGlass
-              : (legacyLampang
-                    ? ServerOption.fromLampangColorway(legacyCw)
-                    : ServerOption.standardGlass));
+
+    // Always normalize saved/legacy configs to their exact matched studio set:
+    // Lampang dripper ↔ its own rooster carafe, Switch ↔ clear glass server,
+    // V60 stand ↔ standard glass server.
+    final ServerOption normalizedServer = matchedServerFor(resolvedDripper);
 
     return BrewGearConfig(
-      isLampangEdition: legacyLampang || resolvedDripper.isLampang,
-      isClearGlassEdition:
-          resolvedDripper == DripperOption.clearSwitch &&
-          resolvedServer == ServerOption.clearGlass,
-      lampangColorway:
-          resolvedDripper.lampangColorway ??
-          resolvedServer.lampangColorway ??
-          legacyCw,
+      isLampangEdition: resolvedDripper.isLampang,
+      isClearGlassEdition: resolvedDripper == DripperOption.clearSwitch,
+      lampangColorway: resolvedDripper.lampangColorway ?? legacyCw,
       dripperOption: resolvedDripper,
-      serverOption: resolvedServer,
+      serverOption: normalizedServer,
       dripperStyle: DripperStyle.fromId(json['dripperStyle'] as String?),
       material: DripperMaterial.fromId(json['material'] as String?),
       colorValue: colorVal,

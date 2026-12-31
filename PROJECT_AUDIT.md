@@ -823,3 +823,19 @@ D:\DROPA
   - `flutter analyze --no-pub --no-version-check` → **No issues found!**
   - `flutter test --no-pub --no-version-check --timeout 120s` → **216 passed!**
   - `flutter build apk --release --no-pub --no-version-check` → **`D:\DROPA\Dropa-v13.apk`** (`61,239,354` bytes, SHA-256 `FFAFB70792BCDDCA66BF8334F2E048444107BC45EA8C4E64CAA1BE33FB215420`), ลายเซ็น `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` (**ตรงกับ v4–v12** — อัปเดตในแอปได้ทันที)
+
+## 29. v14 — กู้คืนชุดมาตรฐานพร้อมขาตั้ง + โหมดเวกเตอร์ "ดั้งเดิม" + ล็อกคู่จริง 5 ชุดตรงรุ่น (2026-12-31)
+
+- **รายการแก้ไขตามที่ผู้ใช้แจ้งและตรวจพบจากวีดีโอ/ภาพถ่าย:**
+  1. **กู้คืนดริปเปอร์และขาตั้งดั้งเดิมทั้ง 2 โหมด** — `สมจริง` ค่าเริ่มต้น (`brew_studio_option_c.jpg` พร้อมขาตั้งเหล็กสีดำ) และ `ดั้งเดิม` (ธีม Sunset ฯลฯ โคมไฟ ฐานไม้ ขาตั้ง เหยือกแก้ว สเกล `300 g / 200 / 100`) โดยจำกัด `hideDefaultDripper` / `hideServerLiquid` เฉพาะเมื่อ `useStudioPhoto && hasCustomGear`
+  2. **ล็อกการจับคู่ตรงรุ่น 100% ทั้ง 5 ชุดจริง** (`BrewGearConfig.matchedServerFor` / `matchedDripperFor` / `pair` / `withDripper` / `withServer` / `fromJson`):
+     - มาตรฐาน V60 (+ ขาตั้งเหล็กสีดำ) ↔ เหยือกแก้ว V60 มาตรฐาน
+     - แก้วใสแบบสวิตช์ ↔ เหยือกแก้วใสขีด `300/400/500 ml` เท่านั้น
+     - กาไก่ลำปาง 3 สี (`ขาวลายจุด`, `ครีมเงาขอบแดง`, `ดำหางทอง`) ↔ เหยือกกาไก่ลายเดียวกันเท่านั้น (ภาพสตูดิโอเดียวบนห่วงไม้วอลนัทจริง)
+  3. **ซ่อมคัตเอาต์และ UI:** ซ่อมรูขาดฐานซิลิโคนดำของ `clear_switch_dripper_filled.png` ให้ทึบสนิท 100%, สร้างคัตเอาต์ `clear_glass_server_cutout.png` / `standard_glass_server_cutout.png` ใหม่ไร้แท่งเทาขุ่น, ล้างจุดดำบน `standard_v60_dripper_cutout.png`, เพิ่มภาพย่อ `standard_v60_stand_thumb.jpg` / `standard_glass_server_thumb.jpg`, ตรึงพรีวิวการ์ดไว้ด้านบน และลบสายกาแฟลอยในแท็บ `เหยือกดริปกาแฟ`
+  4. **อัปเกรดข้อมูลเก่าอัตโนมัติ:** ค่าผสมเก่าที่เซฟไว้จาก v12/v13 จะถูก normalize เป็นชุดตรงรุ่นทันทีที่เปิดแอป
+- **ผลตรวจ:**
+  - `flutter analyze --no-pub --no-version-check` → **No issues found!**
+  - `flutter test --no-pub --no-version-check --timeout 120s` → **216 passed!**
+  - **ทดสอบจริงบน Samsung Galaxy S24 Ultra (`SM_S928B`):** อัปเกรดทับ v13 → v14 สำเร็จ (`Impeller Vulkan`), ชุดผสมเก่าปรับอัตโนมัติเป็นภาพสตูดิโอตรงรุ่นทันที, ไม่มี crash/exception
+  - `flutter build apk --release --no-pub --no-version-check` → **`D:\DROPA\Dropa-v14.apk`** (`61,347,159` bytes, SHA-256 `26C391613AD844C779573AD1277D2E9A3AC8E548F81A33A8901FD693DFAAE95C`), ลายเซ็น `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` (**ตรงกับ v4–v13** — อัปเดตในแอปได้ทันที)

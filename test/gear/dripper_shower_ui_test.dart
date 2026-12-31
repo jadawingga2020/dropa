@@ -68,6 +68,8 @@ Future<void> _precacheAllGear(WidgetTester tester, BuildContext ctx) async {
       kClearGlassServerCutoutAsset,
       kStandardV60DripperCutoutAsset,
       kStandardGlassServerCutoutAsset,
+      kStandardV60StandThumbAsset,
+      kStandardGlassServerThumbAsset,
       kWalnutCollarAsset,
     ];
     for (final String p in assets) {
@@ -87,7 +89,7 @@ void main() {
     await loadBrewV3TestFonts();
   });
 
-  testWidgets('selector allows independent dripper & server mixing with live previews', (
+  testWidgets('selector enforces matched real-studio sets with live previews', (
     WidgetTester tester,
   ) async {
     final MemoryBrewGearStore store = MemoryBrewGearStore();
@@ -102,9 +104,8 @@ void main() {
         home: RepaintBoundary(
           key: captureKey,
           child: DripperShowerCustomizerPage(
-            initialConfig: BrewGearConfig.pair(
-              dripper: DripperOption.lampangWhite,
-              server: ServerOption.clearGlass,
+            initialConfig: BrewGearConfig.lampang(
+              LampangRoosterColorway.whiteSpeckled,
             ),
             store: store,
           ),
@@ -117,53 +118,53 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 220));
 
-    // Confirm free-mixing cards & clean labels (no 10-dripper clutter or shower tab).
+    // Confirm matched set cards & clean labels (no 10-dripper clutter or shower tab).
     expect(find.byKey(const Key('gear-lampang-card')), findsOneWidget);
     expect(find.text('ดริปเปอร์ 10 แบบ'), findsNothing);
     expect(find.text('ชาวเวอร์'), findsNothing);
     expect(find.text('เหยือกดริปกาแฟ'), findsOneWidget);
     expect(find.text('อนิเมะชั่นสด'), findsOneWidget);
-    await _saveCapture(tester, captureKey, '01_lampang_white_x_clear_glass_picker.png');
+    await _saveCapture(tester, captureKey, '01_lampang_white_matched_picker.png');
 
-    // Switch ONLY dripper to Clear Glass Switch -> server stays Clear Glass!
+    // Switch to Clear Glass Switch -> auto-pairs Clear Glass Server!
     await tester.tap(find.byKey(const Key('gear-dripper-clear-glass')));
     await tester.pump(const Duration(milliseconds: 220));
     expect(find.byKey(const Key('gear-clear-dripper-hero-image')), findsOneWidget);
-    await _saveCapture(tester, captureKey, '02_clear_switch_filled_side_picker.png');
+    await _saveCapture(tester, captureKey, '02_clear_switch_matched_picker.png');
 
     // Top-down Switch valve interior view.
     await tester.tap(find.byKey(const Key('gear-angle-top')));
     await tester.pump(const Duration(milliseconds: 220));
     await _saveCapture(tester, captureKey, '03_clear_switch_top_picker.png');
 
-    // Switch to Carafe tab and pick Lampang Black Gold -> dripper stays Switch!
+    // Switch to Standard V60 (+ black metal stand)!
+    await tester.tap(find.byKey(const Key('gear-select-standard')));
+    await tester.pump(const Duration(milliseconds: 220));
+    await _saveCapture(tester, captureKey, '04_standard_v60_with_stand_picker.png');
+
+    // Switch to Carafe tab and pick Lampang Black Gold -> auto-pairs Black Gold set!
     await tester.tap(find.byKey(const Key('gear-tab-carafe')));
     await tester.pump(const Duration(milliseconds: 220));
     await tester.tap(find.byKey(const Key('gear-carafe-lampang_black')));
     await tester.pump(const Duration(milliseconds: 220));
     expect(find.byKey(const Key('gear-carafe-hero-image')), findsOneWidget);
-    expect(find.textContaining('แก้วใสสวิตช์'), findsWidgets);
-    await _saveCapture(tester, captureKey, '04_carafe_tab_black_on_switch.png');
-
-    // Pick Clear Glass carafe option.
-    await tester.tap(find.byKey(const Key('gear-carafe-clear-glass')));
-    await tester.pump(const Duration(milliseconds: 220));
-    await _saveCapture(tester, captureKey, '05_carafe_tab_clear_glass.png');
+    expect(find.textContaining('กาไก่ดำหางทอง'), findsWidgets);
+    await _saveCapture(tester, captureKey, '05_carafe_tab_black_matched.png');
 
     // Save preset via dialog.
     await tester.tap(find.byKey(const Key('gear-save-preset-button')));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.enterText(
       find.byKey(const Key('gear-preset-name-input')),
-      'ชุดสวิตช์แก้วใส',
+      'ชุดกาไก่ดำ',
     );
     await tester.tap(find.byKey(const Key('gear-preset-confirm-save')));
     await tester.pump(const Duration(milliseconds: 300));
     expect(store.presets.length, 1);
-    expect(store.presets.first.name, 'ชุดสวิตช์แก้วใส');
+    expect(store.presets.first.name, 'ชุดกาไก่ดำ');
   });
 
-  testWidgets('apply button preserves mixed Lampang dripper + clear glass server', (
+  testWidgets('apply button saves matched set and snaps server automatically', (
     WidgetTester tester,
   ) async {
     final MemoryBrewGearStore store = MemoryBrewGearStore();
@@ -207,13 +208,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 450));
 
     expect(popped, isNotNull);
-    expect(popped!.activeDripper, DripperOption.lampangWhite);
+    expect(popped!.activeDripper, DripperOption.clearSwitch);
     expect(popped!.activeServer, ServerOption.clearGlass);
-    expect(popped!.isMixedSet, isTrue);
+    expect(popped!.isMixedSet, isFalse);
     expect(store.active, popped);
   });
 
-  testWidgets('BrewV3View animates matched AND mixed dripper/server studio scenes', (
+  testWidgets('BrewV3View renders all 5 authentic matched studio scenes & preserves classic vector', (
     WidgetTester tester,
   ) async {
     final GlobalKey captureKey = GlobalKey();
@@ -252,33 +253,9 @@ void main() {
             const Key('brew-scene-ceramic-gauge-layer'),
           ),
           (
-            BrewGearConfig.pair(
-              dripper: DripperOption.lampangWhite,
-              server: ServerOption.clearGlass,
-            ),
-            '09_brew_scene_lampang_white_x_clear_glass.png',
-            const Key('brew-scene-clear-liquid-layer'),
-          ),
-          (
             BrewGearConfig.clearGlass,
             '10_brew_scene_clear_switch_filled_animated.png',
             const Key('brew-scene-clear-liquid-layer'),
-          ),
-          (
-            BrewGearConfig.pair(
-              dripper: DripperOption.clearSwitch,
-              server: ServerOption.lampangBlack,
-            ),
-            '11_brew_scene_clear_switch_x_lampang_black.png',
-            const Key('brew-scene-ceramic-gauge-layer'),
-          ),
-          (
-            BrewGearConfig.pair(
-              dripper: DripperOption.standardV60,
-              server: ServerOption.lampangCream,
-            ),
-            '12_brew_scene_standard_v60_x_lampang_cream.png',
-            const Key('brew-scene-ceramic-gauge-layer'),
           ),
         ];
 
@@ -303,15 +280,54 @@ void main() {
       expect(find.byKey(const Key('brew-scene-steam-layer')), findsOneWidget);
       await _saveCapture(tester, captureKey, out);
     }
+
+    // Classic Vector ("ดั้งเดิม") mode on Sunset theme with custom gear active:
+    // MUST preserve the original vector stand + V60 + glass server + ticks!
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RepaintBoundary(
+          key: captureKey,
+          child: BrewV3View(
+            state: activeBrew,
+            phaseTurns: const AlwaysStoppedAnimation<double>(0.25),
+            useStudioPhoto: false,
+            background: const BrewBackgroundSelection.theme(9),
+            gearConfig: BrewGearConfig.lampang(
+              LampangRoosterColorway.whiteSpeckled,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(find.byKey(const Key('brew-scene-gear-overlay')), findsNothing);
+    await _saveCapture(tester, captureKey, '13_classic_vector_sunset_preserved.png');
+
+    // Standard Default ("สมจริง") mode with V60 + black metal stand!
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RepaintBoundary(
+          key: captureKey,
+          child: const BrewV3View(
+            state: activeBrew,
+            phaseTurns: AlwaysStoppedAnimation<double>(0.25),
+            useStudioPhoto: true,
+            gearConfig: BrewGearConfig.defaults,
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(find.byKey(const Key('brew-scene-gear-overlay')), findsNothing);
+    await _saveCapture(tester, captureKey, '14_brew_scene_standard_with_stand.png');
   });
 
-  testWidgets('GuidedLogbookPage persists and shows mixed brewGear card', (
+  testWidgets('GuidedLogbookPage persists and shows matched brewGear card', (
     WidgetTester tester,
   ) async {
     final _MemoryGuidedStore store = _MemoryGuidedStore();
-    final BrewGearConfig gear = BrewGearConfig.pair(
-      dripper: DripperOption.lampangBlack,
-      server: ServerOption.clearGlass,
+    final BrewGearConfig gear = BrewGearConfig.lampang(
+      LampangRoosterColorway.blackGold,
     );
     final GuidedBrewEntry entry = GuidedBrewEntry(
       id: 'g1',
@@ -345,8 +361,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
 
-    expect(find.textContaining('กาไก่ดำหางทอง'), findsOneWidget);
-    expect(find.textContaining('เหยือกแก้วใส'), findsOneWidget);
+    expect(find.textContaining('กาไก่ลำปาง'), findsOneWidget);
+    expect(find.textContaining('ดำหางทอง'), findsOneWidget);
     await tester.tap(find.byKey(const Key('guided-log-entry-tap-0')));
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.byKey(const Key('guided-log-detail-gear-card')), findsOneWidget);
