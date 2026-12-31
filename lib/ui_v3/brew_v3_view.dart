@@ -296,6 +296,7 @@ class BrewV3Scene extends StatelessWidget {
                     mode: DevicePaintMode.staticBack,
                     studioPhoto: useStudioPhoto,
                     hideDefaultDripper: hasCustomGear,
+                    hideServerLiquid: hasCustomGear,
                   ),
                 ),
               ),

@@ -257,7 +257,7 @@ class _DripperShowerCustomizerPageState
                 Expanded(
                   child: SingleChildScrollView(
                     key: const Key('gear-scroll-view'),
-                    padding: const EdgeInsets.fromLTRB(14, 4, 14, 18),
+                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 14),
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 460),
@@ -265,15 +265,15 @@ class _DripperShowerCustomizerPageState
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
                             _buildPreviewCard(a),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 8),
                             _buildTabs(a),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 8),
                             if (_activeTab == 0)
                               _buildDripperTab(a)
                             else
                               _buildCarafeTab(a),
                             if (_presets.isNotEmpty) ...<Widget>[
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 8),
                               _buildSavedPresetsSection(a),
                             ],
                           ],
@@ -298,6 +298,7 @@ class _DripperShowerCustomizerPageState
         children: <Widget>[
           IconButton(
             key: const Key('gear-back-button'),
+            tooltip: 'ย้อนกลับ',
             onPressed: () => Navigator.of(context).pop(),
             icon: Icon(Icons.arrow_back_rounded, color: a.textPrimary),
           ),
@@ -316,7 +317,7 @@ class _DripperShowerCustomizerPageState
                   ),
                 ),
                 Text(
-                  'จับคู่ดริปเปอร์กับเหยือกได้อิสระ 25 แบบ · พร้อมอนิเมะชั่นชงสดทุกชุด',
+                  'จับคู่ดริปเปอร์และเหยือกอิสระ 25 แบบ',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: _gSans(size: 11, color: a.textSub),
@@ -387,7 +388,7 @@ class _DripperShowerCustomizerPageState
       child: Column(
         children: <Widget>[
           SizedBox(
-            height: 266,
+            height: 224,
             child: Stack(
               fit: StackFit.expand,
               children: <Widget>[
@@ -479,7 +480,7 @@ class _DripperShowerCustomizerPageState
           ),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(14, 11, 14, 12),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 9),
             decoration: BoxDecoration(
               border: Border(top: BorderSide(color: a.chartBorder)),
             ),
@@ -488,16 +489,18 @@ class _DripperShowerCustomizerPageState
               children: <Widget>[
                 Text(
                   isCarafeTab ? server.label : dripper.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: _gSans(
-                    size: 14,
+                    size: 13.5,
                     weight: FontWeight.w700,
                     color: a.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 4),
                 Wrap(
                   spacing: 6,
-                  runSpacing: 6,
+                  runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: <Widget>[
                     _PairChip(
@@ -527,12 +530,12 @@ class _DripperShowerCustomizerPageState
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
                   _draft.detailSummary,
-                  maxLines: 2,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: _gSans(size: 11, color: a.textSub, height: 1.3),
+                  style: _gSans(size: 10.6, color: a.textSub, height: 1.25),
                 ),
               ],
             ),
@@ -1063,21 +1066,27 @@ class _AnimatedPreviewStage extends StatelessWidget {
           }
 
           // Full assembled Dripper + Server combo (side view) with live animation!
-          final double floorY = h - 18.0;
+          final double sc = (h / 256.0).clamp(0.78, 1.0);
+          final double floorY = h - 12.0;
           final Rect srvRect = switch (server) {
             ServerOption.clearGlass => Rect.fromLTWH(
-              cx - 50,
-              floorY - 101,
-              126,
-              102,
+              cx - 50 * sc,
+              floorY - 101 * sc,
+              126 * sc,
+              102 * sc,
             ),
             ServerOption.standardGlass => Rect.fromLTWH(
-              cx - 56,
-              floorY - 108,
-              128,
-              110,
+              cx - 56 * sc,
+              floorY - 108 * sc,
+              128 * sc,
+              110 * sc,
             ),
-            _ => Rect.fromLTWH(cx - 56, floorY - 110, 128, 112),
+            _ => Rect.fromLTWH(
+              cx - 56 * sc,
+              floorY - 110 * sc,
+              128 * sc,
+              112 * sc,
+            ),
           };
           final double mouthX = switch (server) {
             ServerOption.clearGlass => srvRect.left + srvRect.width * 0.395,
@@ -1087,24 +1096,29 @@ class _AnimatedPreviewStage extends StatelessWidget {
           final double mouthY = srvRect.top + srvRect.height * 0.125;
 
           final Rect collarRect = Rect.fromCenter(
-            center: Offset(mouthX, mouthY + 1),
-            width: 108,
-            height: 27,
+            center: Offset(mouthX, mouthY + 1 * sc),
+            width: 108 * sc,
+            height: 27 * sc,
           );
           final Rect dripperRect = switch (dripper) {
             DripperOption.clearSwitch => Rect.fromLTWH(
-              mouthX - 51,
-              mouthY - 96,
-              102,
-              120,
+              mouthX - 51 * sc,
+              mouthY - 96 * sc,
+              102 * sc,
+              120 * sc,
             ),
             DripperOption.standardV60 => Rect.fromLTWH(
-              mouthX - 52,
-              mouthY - 90,
-              104,
-              92,
+              mouthX - 52 * sc,
+              mouthY - 90 * sc,
+              104 * sc,
+              92 * sc,
             ),
-            _ => Rect.fromLTWH(mouthX - 54, mouthY - 72, 122, 79),
+            _ => Rect.fromLTWH(
+              mouthX - 54 * sc,
+              mouthY - 72 * sc,
+              122 * sc,
+              79 * sc,
+            ),
           };
 
           final double spoutY = switch (dripper) {
@@ -1643,7 +1657,7 @@ class _LampangColorwayTile extends StatelessWidget {
           child: Column(
             children: <Widget>[
               SizedBox(
-                height: 70,
+                height: 62,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(10),
                   child: Image.asset(

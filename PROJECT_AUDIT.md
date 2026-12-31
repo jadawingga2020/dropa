@@ -809,3 +809,17 @@ D:\DROPA
      - `flutter analyze --no-pub --no-version-check` → **No issues found!**
      - `flutter test --no-pub --no-version-check --timeout 120s` → **216 passed!**
      - `flutter build apk --release --no-pub --no-version-check` → **`D:\DROPA\Dropa-v12.apk`** (`61,256,426` bytes, SHA-256 `E03BC14E44B5E41AE672C0D76F7E7595C440E2EFF84A28F02827150F6D32FC33`), ลายเซ็น `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` (**ตรงกับ v4–v11** — อัปเดตในแอปได้ทันที)
+
+## 28. v13 — ทดสอบจริงบน Samsung Galaxy S24 Ultra (`SM_S928B`) และแก้บัคครบทั้ง 3 จุด (2026-12-31)
+
+- **ผลการทดสอบจริงผ่าน USB (v12 → v13):**
+  - อัปเกรดทับ `1.5.1 (11)` → `1.6.0 (12)` → `1.6.1 (13)` สำเร็จ ข้อมูลเดิม (ชุดที่เลือก สมุดบันทึก โหมดตาชั่ง) อยู่ครบ
+  - รันบน `Impeller (Vulkan)`, ไม่มี crash/exception ใน logcat, ทดสอบอนิเมะชั่นขยับจริง (`delta 0.530`), live GitHub update check ขึ้น `"คุณใช้เวอร์ชันล่าสุดแล้ว"`
+- **บัคที่พบและแก้ไขใน v13:**
+  1. `lib/ui_v3/brew_v3_painters.dart` & `lib/ui_v3/brew_v3_view.dart` — ซ่อนเหยือก/หูจับ/เสา/สเกล `300 g` เวกเตอร์เก่าในโหมด "ดั้งเดิม" เมื่อใช้ชุดรูปถ่าย (`hideServerLiquid: true`) หมดปัญหาภาพ/สเกลซ้อน
+  2. `assets/images/gear/lampang_white_dripper_top.png` & `lampang_cream_dripper_top.png` — ล้างจุดเงาเทาใต้ขอบดริปเปอร์มุมด้านบนเกลี้ยงหมด
+  3. `lib/ui_v3/dripper_shower_customizer_page.dart` — ย่อหัวข้อรองไม่ให้ตัดคำ (`จับคู่ดริปเปอร์และเหยือกอิสระ 25 แบบ`), ลดความสูงพรีวิว `266 → 224` พร้อม scale สัดส่วนให้เห็นการ์ดกาไก่ครบทั้ง 3 สีเต็มกรอบเหนือขอบจอ และเพิ่ม `tooltip: 'ย้อนกลับ'` สำหรับ Accessibility
+- **ผลตรวจ:**
+  - `flutter analyze --no-pub --no-version-check` → **No issues found!**
+  - `flutter test --no-pub --no-version-check --timeout 120s` → **216 passed!**
+  - `flutter build apk --release --no-pub --no-version-check` → **`D:\DROPA\Dropa-v13.apk`** (`61,239,354` bytes, SHA-256 `FFAFB70792BCDDCA66BF8334F2E048444107BC45EA8C4E64CAA1BE33FB215420`), ลายเซ็น `270085e91c063c69023bb60b650a8af460f657b51e3177d289953d7e76b2981d` (**ตรงกับ v4–v12** — อัปเดตในแอปได้ทันที)

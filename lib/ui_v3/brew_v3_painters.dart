@@ -585,42 +585,54 @@ class DevicePainter extends CustomPainter {
     switch (mode) {
       case DevicePaintMode.all:
         _paintBaseAndScale(canvas, drawDisplay: false);
-        _paintStand(canvas);
-        _paintBowl(canvas);
-        _paintHandle(canvas);
-        _paintGlassTint(canvas);
-        _paintLiquid(canvas, phase, v);
-        _paintGlassBottomBand(canvas);
-        _paintGlassOutline(canvas);
+        if (!hideServerLiquid) {
+          _paintStand(canvas);
+          _paintBowl(canvas);
+          _paintHandle(canvas);
+          _paintGlassTint(canvas);
+          _paintLiquid(canvas, phase, v);
+          _paintGlassBottomBand(canvas);
+          _paintGlassOutline(canvas);
+          _paintStream(canvas, phase, v);
+          _paintTargetLine(canvas);
+          _paintVolumeTicks(canvas);
+        }
         _paintScaleDisplay(canvas, s);
-        _paintStream(canvas, phase, v);
-        _paintTargetLine(canvas);
-        _paintVolumeTicks(canvas);
         if (!hideDefaultDripper) _paintDripper(canvas);
-        _paintStandTop(canvas);
+        if (!hideServerLiquid) _paintStandTop(canvas);
       case DevicePaintMode.staticBack:
         _paintBaseAndScale(canvas, drawDisplay: false);
-        _paintStand(canvas);
-        _paintBowl(canvas);
-        _paintHandle(canvas);
-        _paintGlassTint(canvas);
+        if (!hideServerLiquid) {
+          _paintStand(canvas);
+          _paintBowl(canvas);
+          _paintHandle(canvas);
+          _paintGlassTint(canvas);
+        }
       case DevicePaintMode.moving:
-        _paintLiquid(canvas, phase, v);
-        _paintGlassBottomBand(canvas);
+        if (!hideServerLiquid) {
+          _paintLiquid(canvas, phase, v);
+          _paintGlassBottomBand(canvas);
+          _paintStream(canvas, phase, v);
+        }
         _paintScaleDisplay(canvas, s);
-        _paintStream(canvas, phase, v);
       case DevicePaintMode.movingLiquid:
-        _paintLiquid(canvas, phase, v);
-        _paintGlassBottomBand(canvas);
-        _paintStream(canvas, phase, v);
+        if (!hideServerLiquid) {
+          _paintLiquid(canvas, phase, v);
+          _paintGlassBottomBand(canvas);
+          _paintStream(canvas, phase, v);
+        }
       case DevicePaintMode.display:
         _paintScaleDisplay(canvas, s);
       case DevicePaintMode.staticFront:
-        _paintGlassOutline(canvas);
-        _paintTargetLine(canvas);
-        _paintVolumeTicks(canvas);
-        if (!hideDefaultDripper) _paintDripper(canvas);
-        _paintStandTop(canvas);
+        if (!hideServerLiquid) {
+          _paintGlassOutline(canvas);
+          _paintTargetLine(canvas);
+          _paintVolumeTicks(canvas);
+          if (!hideDefaultDripper) _paintDripper(canvas);
+          _paintStandTop(canvas);
+        } else if (!hideDefaultDripper) {
+          _paintDripper(canvas);
+        }
     }
 
     canvas.restore();
