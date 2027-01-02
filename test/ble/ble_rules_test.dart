@@ -6,6 +6,12 @@ import 'package:dropa/ble/universal_ble_gateway.dart';
 const String _ffb0 = '0000FFB0-0000-1000-8000-00805F9B34FB';
 const String _ffb2 = '0000FFB2-0000-1000-8000-00805F9B34FB';
 const String _ffb1 = '0000FFB1-0000-1000-8000-00805F9B34FB';
+const String _fff0 = '0000FFF0-0000-1000-8000-00805F9B34FB';
+const String _fff2 = '0000FFF2-0000-1000-8000-00805F9B34FB';
+const String _fff4 = '0000FFF4-0000-1000-8000-00805F9B34FB';
+const String _fff1 = '0000FFF1-0000-1000-8000-00805F9B34FB';
+const String _s181d = '0000181D-0000-1000-8000-00805F9B34FB';
+const String _c2a9d = '00002A9D-0000-1000-8000-00805F9B34FB';
 const String _ffc0 = 'F000FFC0-0000-1000-8000-00805F9B34FB';
 const String _ffc1 = 'F000FFC1-0000-1000-8000-00805F9B34FB';
 const String _battery = '00002A19-0000-1000-8000-00805F9B34FB';
@@ -20,15 +26,29 @@ void main() {
       expect(shortBleUuid('ffb0'), 'FFB0');
     });
 
-    test('scale service/notify helpers accept only FFB0 and FFB0/FFB2', () {
+    test('scale service/notify helpers accept ICOMON, Lefu, and TIMEMORE', () {
       expect(isBleScaleService(_ffb0), isTrue);
       expect(isBleScaleService('FFB0'), isTrue);
+      expect(isBleScaleService(_fff0), isTrue);
+      expect(isBleScaleService('FFF0'), isTrue);
+      expect(isBleScaleService(_s181d), isTrue);
+      expect(isBleScaleService('181D'), isTrue);
       expect(isBleScaleService(_ffc0), isFalse);
       expect(isBleScaleService(_battery), isFalse);
+
+      expect(detectScaleProtocolForService(_ffb0), ScaleProtocol.icomon);
+      expect(detectScaleProtocolForService(_fff0), ScaleProtocol.lefu);
+      expect(detectScaleProtocolForService(_s181d), ScaleProtocol.timemore);
+      expect(detectScaleProtocolForService(_battery), isNull);
 
       expect(isBleScaleNotifyCharacteristic(_ffb0, _ffb2), isTrue);
       expect(isBleScaleNotifyCharacteristic('FFB0', 'FFB2'), isTrue);
       expect(isBleScaleNotifyCharacteristic(_ffb0, _ffb1), isFalse);
+      expect(isBleScaleNotifyCharacteristic(_fff0, _fff2), isTrue);
+      expect(isBleScaleNotifyCharacteristic(_fff0, _fff4), isTrue);
+      expect(isBleScaleNotifyCharacteristic(_fff0, _fff1), isTrue);
+      expect(isBleScaleNotifyCharacteristic(_s181d, _c2a9d), isTrue);
+      expect(isBleScaleNotifyCharacteristic(_s181d, _battery), isFalse);
       expect(isBleScaleNotifyCharacteristic(_ffc0, _ffc1), isFalse);
       expect(isBleScaleNotifyCharacteristic(_ffc0, _ffb2), isFalse);
     });
@@ -43,10 +63,14 @@ void main() {
       expect(isBleFirmwareUpdateService(''), isFalse);
     });
 
-    test('subscription gate allows only FFB0/FFB2', () {
+    test('subscription gate allows ICOMON, Lefu, TIMEMORE and blocks F000FFC0', () {
       expect(bleSubscriptionAllowed(_ffb0, _ffb2), isTrue);
       expect(bleSubscriptionAllowed(_ffb0, _ffb1), isFalse);
       expect(bleSubscriptionAllowed(_ffb0, _ffb2.toLowerCase()), isTrue);
+      expect(bleSubscriptionAllowed(_fff0, _fff2), isTrue);
+      expect(bleSubscriptionAllowed(_fff0, _fff4), isTrue);
+      expect(bleSubscriptionAllowed(_fff0, _fff1), isTrue);
+      expect(bleSubscriptionAllowed(_s181d, _c2a9d), isTrue);
       expect(bleSubscriptionAllowed(_ffc0, _ffc1), isFalse);
       expect(bleSubscriptionAllowed(_ffc0, _ffb2), isFalse);
       expect(

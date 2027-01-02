@@ -173,4 +173,21 @@ void main() {
     expect(s.showsDecodePlaceholder, isFalse);
     expect(s.weightHeadlineText, '0.0');
   });
+
+  test('Manual real brew without profile still shows elapsed time', () {
+    final BrewViewState s = BrewViewState.realLive(
+      lightOn: true,
+      weightGrams: 48.0,
+      elapsed: const Duration(seconds: 7),
+      flowGramsPerSecond: 5.6,
+      isBrewing: true,
+      primaryLabel: kBrewV3StopLabel,
+      canReset: false,
+      scaleConnected: true,
+      scaleStatusText: 'เชื่อมต่อแล้ว · MY_SCALE',
+    );
+    expect(s.targetGrams, isNull);
+    expect(s.subtitle, 'g · 00:07');
+    expect(s.timeText, '00:07');
+  });
 }

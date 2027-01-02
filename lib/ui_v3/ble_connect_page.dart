@@ -1275,10 +1275,10 @@ class _SafetyNote extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Real Scale Mode ยังไม่แสดงน้ำหนักจนกว่าจะยืนยันรูปแบบ packet · '
-              'แอปไม่ส่งคำสั่งเขียนไปยังตาชั่ง · สมัครรับเฉพาะ FFB0/FFB2 '
-              'และไม่แตะ service F000FFC0 (อ่าน/เขียน/สมัครรับ) · '
-              'ไม่อ่าน characteristics อื่นอัตโนมัติ',
+              'รองรับโปรโตคอลเดียวกับ Crema: ICOMON/MY_SCALE (FFB0/FFB2), '
+              'Lefu/Unique Health (FFF0/FFF2), TIMEMORE (181D/2A9D) · '
+              'แอปไม่ส่งคำสั่งเขียนไปยังตาชั่ง และไม่แตะ service F000FFC0 '
+              '(อ่าน/เขียน/สมัครรับ) · ไม่อ่าน characteristics อื่นอัตโนมัติ',
               key: const Key('ble-safety-note-text'),
               style: _sans(
                 size: 11.5,
@@ -1493,17 +1493,19 @@ class _CharacteristicRow extends StatelessWidget {
     if (blocked) {
       parts.add('ห้ามแตะ service F000FFC0 (ไม่อ่าน / ไม่เขียน / ไม่สมัครรับ)');
     } else if (isScaleNotify) {
+      final String channel =
+          '${shortBleUuid(characteristic.serviceUuid)}/${shortBleUuid(characteristic.uuid)}';
       parts.add(
         (probe?.subscribed ?? false)
-            ? 'สมัครรับแล้ว (FFB0/FFB2)'
-            : 'ยังไม่สมัครรับ (FFB0/FFB2)',
+            ? 'สมัครรับแล้ว ($channel)'
+            : 'ยังไม่สมัครรับ ($channel)',
       );
       if (probe?.error != null) {
         parts.add('ผิดพลาด: ${probe!.error}');
       }
     } else {
       if (wantsNotify) {
-        parts.add('ไม่ได้สมัครรับ (สมัครรับเฉพาะ FFB0/FFB2)');
+        parts.add('ไม่ได้สมัครรับ (รองรับ FFB0/FFB2, FFF0/FFF2, 181D/2A9D)');
       }
       if (wantsRead) {
         parts.add('ไม่อ่านอัตโนมัติ');
@@ -1677,9 +1679,9 @@ class _PacketLogSection extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          'บันทึกเฉพาะค่าดิบ (hex) จาก notification ของ FFB2 (service FFB0) '
-          '— ไม่อ่าน characteristics อื่นอัตโนมัติ ไม่แตะ F000FFC0 '
-          'และยังไม่ตีความเป็นน้ำหนักจนกว่าจะยืนยันรูปแบบ packet',
+          'บันทึกเฉพาะค่าดิบ (hex) จาก notification ของช่องตาชั่งที่รองรับ '
+          '(FFB0/FFB2, FFF0/FFF2, 181D/2A9D) — ไม่อ่าน characteristics '
+          'อื่นอัตโนมัติ และไม่แตะ F000FFC0',
           style: _sans(size: 11.5, color: palette.textLabel, height: 1.4),
         ),
         const SizedBox(height: 10),
@@ -1694,8 +1696,8 @@ class _PacketLogSection extends StatelessWidget {
             ),
             child: Text(
               connected
-                  ? 'ยังไม่มี packet — รอ notification จาก FFB2 (service FFB0) '
-                        'จะถูกบันทึกที่นี่'
+                  ? 'ยังไม่มี packet — รอ notification จากตาชั่ง '
+                        '(FFB0/FFB2, FFF0/FFF2, 181D/2A9D) จะถูกบันทึกที่นี่'
                   : 'ยังไม่มี packet',
               style: _sans(
                 size: 12,

@@ -141,19 +141,22 @@ class UniversalBleGateway implements BleGateway {
     String deviceId,
     BleCharacteristicInfo characteristic,
   ) async {
-    // Hard guard: subscriptions are allowed on FFB0/FFB2 only. In particular
-    // the F000FFC0 firmware-update service can never be subscribed.
+    // Hard guard: subscriptions are allowed only on supported scale channels
+    // (FFB0/FFB2, FFF0/FFF2|FFF4|FFF1, 181D/2A9D). In particular the F000FFC0
+    // firmware-update service can never be subscribed.
     if (!bleSubscriptionAllowed(
       characteristic.serviceUuid,
       characteristic.uuid,
     )) {
       throw const BleGatewayException(
-        'สมัครรับได้เฉพาะ FFB0/FFB2 เท่านั้น (ห้ามแตะ service F000FFC0)',
+        'สมัครรับได้เฉพาะ FFB0/FFB2, FFF0/FFF2, 181D/2A9D เท่านั้น (ห้ามแตะ service F000FFC0)',
       );
     }
     final bool useNotify = characteristic.supportsNotify;
     if (!useNotify && !characteristic.supportsIndicate) {
-      throw const BleGatewayException('FFB2 ไม่มีคุณสมบัติ notify/indicate');
+      throw BleGatewayException(
+        '${shortBleUuid(characteristic.uuid)} ไม่มีคุณสมบัติ notify/indicate',
+      );
     }
     final String key =
         '$deviceId|${characteristic.serviceUuid}|${characteristic.uuid}';

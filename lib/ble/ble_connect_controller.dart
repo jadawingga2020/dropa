@@ -6,7 +6,10 @@ import 'ble_device_store.dart';
 import 'ble_export.dart';
 import 'ble_gateway.dart';
 import 'ble_models.dart';
+import 'icomon_parser.dart';
+import 'lefu_parser.dart';
 import 'scale_packet.dart';
+import 'timemore_parser.dart';
 
 /// High-level phase of the Phase 3 BLE connection flow.
 enum BleConnectPhase {
@@ -167,7 +170,9 @@ class BleConnectController extends ChangeNotifier {
   int _droppedPackets = 0;
 
   // Decoded real-scale state (cleared on link loss / reconnect / new session).
+  ScaleProtocol _protocol = ScaleProtocol.icomon;
   ScaleFfb2Reading? _reading;
+  int _lastUnit = 0;
   double? _flowGramsPerSecond;
   DateTime? _firstReadingAt;
   DateTime? _flowAnchorAt;
@@ -235,8 +240,14 @@ class BleConnectController extends ChangeNotifier {
   Duration? get reconnectRetryDelay =>
       reconnectDelays.isEmpty ? null : reconnectDelays.last;
 
-  /// Latest valid decoded `FFB2` reading, or null before the first valid
-  /// frame / after a link loss, reconnect, disconnect or new connection.
+  /// Detected Bluetooth protocol of the currently connected scale.
+  ScaleProtocol get protocol => _protocol;
+
+  /// Last unit code reported by the scale (0 = g, 1 = ml, 2 = lb, 3 = oz, …).
+  int get lastUnit => _lastUnit;
+
+  /// Latest valid decoded reading, or null before the first valid frame /
+  /// after a link loss, reconnect, disconnect or new connection.
   ScaleFfb2Reading? get reading => _reading;
 
   /// Latest decoded weight in grams, or null when no valid reading exists.
@@ -314,7 +325,9 @@ class BleConnectController extends ChangeNotifier {
   /// inherits a previous reading, flow, elapsed time or chart history.
   void _resetRealScaleState() {
     _cancelPacketNotify();
+    _protocol = ScaleProtocol.icomon;
     _reading = null;
+    _lastUnit = 0;
     _flowGramsPerSecond = null;
     _firstReadingAt = null;
     _flowAnchorAt = null;
@@ -328,15 +341,34 @@ class BleConnectController extends ChangeNotifier {
     _recentPacketTimes.clear();
   }
 
-  /// Decodes one accepted `FFB0/FFB2` raw notification with the confirmed
-  /// MY_SCALE format. Invalid frames are counted and otherwise ignored.
+  /// Decodes one accepted scale notification using the detected protocol
+  /// parser (aligned with Crema). Invalid frames are counted and ignored.
   void _applyScalePacket(BleRawPacket packet) {
-    final ScaleFfb2Reading? decoded = decodeScaleFfb2(packet.bytes);
-    if (decoded == null) {
+    final ParsedScaleReading? parsed = switch (_protocol) {
+      ScaleProtocol.lefu =>
+        LefuParser.parse(packet.bytes) ?? IcomonParser.parse(packet.bytes),
+      ScaleProtocol.timemore => TimemoreParser.parse(packet.bytes),
+      ScaleProtocol.icomon =>
+        IcomonParser.parse(packet.bytes) ??
+            (shortBleUuid(packet.characteristicUuid) !=
+                    kBleScaleNotifyShortUuid
+                ? LefuParser.parse(packet.bytes)
+                : null),
+    };
+    if (parsed == null) {
       _invalidPackets++;
       return;
     }
     _validPackets++;
+    _lastUnit = parsed.unit;
+    if (parsed.unitChanged) {
+      return;
+    }
+    final ScaleFfb2Reading decoded = ScaleFfb2Reading(
+      milligrams: parsed.milligrams,
+      grams: parsed.grams,
+      stable: parsed.stable,
+    );
     _reading = decoded;
     final DateTime now = _clock();
     final DateTime? prevPacketAt = _lastValidPacketAt;
@@ -1173,8 +1205,8 @@ class BleConnectController extends ChangeNotifier {
 
     final List<BleCharacteristicInfo> targets = _scaleNotifyCharacteristics();
     _statusText = targets.isEmpty
-        ? 'เชื่อมต่อแล้ว · ไม่พบ FFB0/FFB2 ให้สมัครรับ (ไม่มีการส่งคำสั่งเขียน)'
-        : 'เชื่อมต่อแล้ว · กำลังสมัครรับข้อมูล FFB0/FFB2…';
+        ? 'เชื่อมต่อแล้ว · ไม่พบช่องข้อมูลตาชั่งที่รองรับ (FFB0/FFB2, FFF0/FFF2, 181D/2A9D)'
+        : 'เชื่อมต่อแล้ว · กำลังสมัครรับข้อมูล ${scaleProtocolLabel(_protocol)}…';
     _notify();
 
     for (final BleCharacteristicInfo characteristic in targets) {
@@ -1189,10 +1221,11 @@ class BleConnectController extends ChangeNotifier {
         characteristic.uuid,
       )) {
         // Defensive: targets already satisfy this rule by construction.
-        error = 'สมัครรับได้เฉพาะ FFB0/FFB2 เท่านั้น';
+        error = 'สมัครรับได้เฉพาะ FFB0/FFB2, FFF0/FFF2, 181D/2A9D เท่านั้น';
       } else if (!characteristic.supportsNotify &&
           !characteristic.supportsIndicate) {
-        error = 'FFB2 ไม่มีคุณสมบัติ notify/indicate';
+        error =
+            '${shortBleUuid(characteristic.uuid)} ไม่มีคุณสมบัติ notify/indicate';
       } else {
         try {
           await gateway.subscribe(deviceId, characteristic);
@@ -1217,32 +1250,80 @@ class BleConnectController extends ChangeNotifier {
   List<BleCharacteristicInfo> _scaleNotifyCharacteristics() {
     final List<BleCharacteristicInfo> targets = <BleCharacteristicInfo>[];
     final Set<String> seen = <String>{};
+
+    void addChar(BleCharacteristicInfo c) {
+      final String key = bleCharacteristicKey(c.serviceUuid, c.uuid);
+      if (seen.add(key)) {
+        targets.add(c);
+      }
+    }
+
+    // 1. Prefer primary service pairs matching Crema's priority:
+    //    ICOMON (FFB0/FFB2) -> Lefu (FFF0/FFF2,FFF4,FFF1) -> TIMEMORE (181D/2A9D).
     for (final BleServiceInfo service in _services) {
-      if (!isBleScaleService(service.uuid) ||
-          isBleFirmwareUpdateService(service.uuid)) {
+      if (isBleFirmwareUpdateService(service.uuid) ||
+          detectScaleProtocolForService(service.uuid) != ScaleProtocol.icomon) {
         continue;
       }
-      for (final BleCharacteristicInfo characteristic
-          in service.characteristics) {
-        if (!isBleScaleNotifyCharacteristic(
-              service.uuid,
-              characteristic.uuid,
-            ) ||
-            !isBleScaleNotifyCharacteristic(
-              characteristic.serviceUuid,
-              characteristic.uuid,
-            )) {
-          continue;
-        }
-        final String key = bleCharacteristicKey(
-          characteristic.serviceUuid,
-          characteristic.uuid,
-        );
-        if (seen.add(key)) {
-          targets.add(characteristic);
+      for (final BleCharacteristicInfo c in service.characteristics) {
+        if (isBleScaleNotifyCharacteristic(service.uuid, c.uuid) &&
+            isBleScaleNotifyCharacteristic(c.serviceUuid, c.uuid)) {
+          _protocol = ScaleProtocol.icomon;
+          addChar(c);
+          return targets;
         }
       }
     }
+
+    for (final BleServiceInfo service in _services) {
+      if (isBleFirmwareUpdateService(service.uuid) ||
+          detectScaleProtocolForService(service.uuid) != ScaleProtocol.lefu) {
+        continue;
+      }
+      final List<BleCharacteristicInfo> preferred = <BleCharacteristicInfo>[];
+      final List<BleCharacteristicInfo> others = <BleCharacteristicInfo>[];
+      for (final BleCharacteristicInfo c in service.characteristics) {
+        if (!c.supportsNotify && !c.supportsIndicate) continue;
+        if (!isBleScaleNotifyCharacteristic(service.uuid, c.uuid) ||
+            !isBleScaleNotifyCharacteristic(c.serviceUuid, c.uuid)) {
+          continue;
+        }
+        final String ch = shortBleUuid(c.uuid);
+        if (ch == kBleLefuNotifyShortUuid || ch == kBleLefuAltNotifyShortUuid) {
+          preferred.add(c);
+        } else {
+          others.add(c);
+        }
+      }
+      if (preferred.isNotEmpty || others.isNotEmpty) {
+        _protocol = ScaleProtocol.lefu;
+        for (final BleCharacteristicInfo c in preferred) {
+          addChar(c);
+        }
+        for (final BleCharacteristicInfo c in others) {
+          addChar(c);
+        }
+        return targets;
+      }
+    }
+
+    for (final BleServiceInfo service in _services) {
+      if (isBleFirmwareUpdateService(service.uuid) ||
+          detectScaleProtocolForService(service.uuid) !=
+              ScaleProtocol.timemore) {
+        continue;
+      }
+      for (final BleCharacteristicInfo c in service.characteristics) {
+        if (!c.supportsNotify && !c.supportsIndicate) continue;
+        if (isBleScaleNotifyCharacteristic(service.uuid, c.uuid) &&
+            isBleScaleNotifyCharacteristic(c.serviceUuid, c.uuid)) {
+          _protocol = ScaleProtocol.timemore;
+          addChar(c);
+        }
+      }
+      if (targets.isNotEmpty) return targets;
+    }
+
     return targets;
   }
 
@@ -1250,10 +1331,10 @@ class BleConnectController extends ChangeNotifier {
     final String prefix = reconnected ? 'เชื่อมต่ออีกครั้งสำเร็จ' : 'เชื่อมต่อแล้ว';
     final int subscribedCount = subscribedCharacteristicCount;
     if (subscribedCount > 0) {
-      return '$prefix · รับข้อมูลจาก $subscribedCount ลักษณะ (FFB0/FFB2) · '
+      return '$prefix · รับข้อมูลจาก $subscribedCount ลักษณะ (${scaleProtocolLabel(_protocol)}) · '
           'ไม่มีการส่งคำสั่งเขียน';
     }
-    return '$prefix · ไม่ได้สมัครรับ FFB0/FFB2 (ไม่มีการส่งคำสั่งเขียน)';
+    return '$prefix · ไม่ได้สมัครรับช่องข้อมูลตาชั่ง (FFB0/FFB2, FFF0/FFF2, 181D/2A9D)';
   }
 
   void _recordLink(BleLinkLogKind kind, String reason, {int? attempt}) {
@@ -1288,14 +1369,19 @@ class BleConnectController extends ChangeNotifier {
   bool _packetAllowed(BleRawPacket packet) {
     final String? serviceUuid = packet.serviceUuid;
     if (serviceUuid != null && serviceUuid.isNotEmpty) {
-      // Only the FFB0/FFB2 notification stream is ever subscribed, so any
-      // other characteristic (battery, firmware F000FFC0, …) is ignored.
-      return isBleScaleNotifyCharacteristic(
+      // Only supported scale notify streams (FFB0/FFB2, FFF0/FFF2|FFF4|FFF1,
+      // 181D/2A9D) are accepted; F000FFC0 firmware-update is always rejected.
+      return bleSubscriptionAllowed(
         serviceUuid,
         packet.characteristicUuid,
       );
     }
-    return shortBleUuid(packet.characteristicUuid) == kBleScaleNotifyShortUuid;
+    final String ch = shortBleUuid(packet.characteristicUuid);
+    return ch == kBleScaleNotifyShortUuid ||
+        ch == kBleLefuNotifyShortUuid ||
+        ch == kBleLefuAltNotifyShortUuid ||
+        ch == kBleLefuWriteShortUuid ||
+        ch == kBleTimemoreNotifyShortUuid;
   }
 
   void _onPacket(BleRawPacket packet) {

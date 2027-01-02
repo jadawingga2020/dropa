@@ -324,7 +324,7 @@ void main() {
     expect(c.probes[kScaleNotifyCharKey]!.subscribed, isFalse);
     expect(c.probes[kScaleNotifyCharKey]!.error, contains('CCCD write failed'));
     expect(c.subscribedCharacteristicCount, 0);
-    expect(c.statusText, contains('ไม่ได้สมัครรับ FFB0/FFB2'));
+    expect(c.statusText, contains('ไม่ได้สมัครรับช่องข้อมูลตาชั่ง'));
     expect(
       h.gateway.calls,
       contains('subscribe:$kScaleNotifyCharKey'),

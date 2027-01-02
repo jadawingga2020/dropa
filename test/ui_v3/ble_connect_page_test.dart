@@ -375,7 +375,7 @@ void main() {
       await _scrollTo(tester, batteryService);
       expect(batteryService, findsOneWidget);
       expect(
-        find.textContaining('ไม่ได้สมัครรับ (สมัครรับเฉพาะ FFB0/FFB2)'),
+        find.textContaining('ไม่ได้สมัครรับ (รองรับ FFB0/FFB2, FFF0/FFF2, 181D/2A9D)'),
         findsWidgets,
       );
       expect(find.textContaining('ไม่อ่านอัตโนมัติ'), findsWidgets);

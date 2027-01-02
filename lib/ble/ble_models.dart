@@ -163,28 +163,100 @@ String shortBleUuid(String uuid) {
   return lower.toUpperCase();
 }
 
-/// The scale's data service (`FFB0`) and its notification characteristic
-/// (`FFB2`) — the only characteristic the app may subscribe to.
+/// Supported Bluetooth scale protocols, aligned with Crema.
+enum ScaleProtocol { icomon, lefu, timemore }
+
+/// Supported scale service / notify UUID constants (short 16-bit forms).
 const String kBleScaleServiceShortUuid = 'FFB0';
 const String kBleScaleNotifyShortUuid = 'FFB2';
+const String kBleLefuServiceShortUuid = 'FFF0';
+const String kBleLefuNotifyShortUuid = 'FFF2';
+const String kBleLefuAltNotifyShortUuid = 'FFF4';
+const String kBleLefuWriteShortUuid = 'FFF1';
+const String kBleTimemoreServiceShortUuid = '181D';
+const String kBleTimemoreNotifyShortUuid = '2A9D';
 
 /// Prefix of the vendor firmware-update service (`F000FFC0-…`) and its
 /// characteristics (`F000FFC1-…`, `F000FFC2-…`) that the app must never read,
 /// write or subscribe to.
 const String kBleFirmwareUpdateServicePrefix = 'F000FFC';
 
-/// Whether [uuid] is the scale data service (`FFB0`). Accepts the short form
-/// and the full Bluetooth SIG base UUID in any case.
-bool isBleScaleService(String uuid) =>
-    shortBleUuid(uuid) == kBleScaleServiceShortUuid;
+/// Detects which [ScaleProtocol] a GATT service UUID belongs to, or `null`
+/// if unsupported.
+ScaleProtocol? detectScaleProtocolForService(String serviceUuid) {
+  switch (shortBleUuid(serviceUuid)) {
+    case kBleScaleServiceShortUuid:
+      return ScaleProtocol.icomon;
+    case kBleLefuServiceShortUuid:
+      return ScaleProtocol.lefu;
+    case kBleTimemoreServiceShortUuid:
+      return ScaleProtocol.timemore;
+    default:
+      return null;
+  }
+}
 
-/// Whether the characteristic is `FFB2` inside service `FFB0`.
+/// Whether [uuid] is one of the supported scale data services (`FFB0`, `FFF0`,
+/// or `181D`). Accepts short and full Bluetooth SIG base UUIDs in any case.
+bool isBleScaleService(String uuid) =>
+    detectScaleProtocolForService(uuid) != null;
+
+/// Whether the characteristic is a supported scale notification characteristic:
+///  * `FFB0` -> only `FFB2` (strict ICOMON / MY_SCALE guard);
+///  * `FFF0` -> `FFF2`, `FFF4`, or `FFF1` (Lefu / Unique Health);
+///  * `181D` -> `2A9D` (TIMEMORE Black Mirror).
 bool isBleScaleNotifyCharacteristic(
   String serviceUuid,
   String characteristicUuid,
-) =>
-    isBleScaleService(serviceUuid) &&
-    shortBleUuid(characteristicUuid) == kBleScaleNotifyShortUuid;
+) {
+  final String svc = shortBleUuid(serviceUuid);
+  final String ch = shortBleUuid(characteristicUuid);
+  if (svc == kBleScaleServiceShortUuid) {
+    return ch == kBleScaleNotifyShortUuid;
+  }
+  if (svc == kBleLefuServiceShortUuid) {
+    return ch == kBleLefuNotifyShortUuid ||
+        ch == kBleLefuAltNotifyShortUuid ||
+        ch == kBleLefuWriteShortUuid;
+  }
+  if (svc == kBleTimemoreServiceShortUuid) {
+    return ch == kBleTimemoreNotifyShortUuid;
+  }
+  return false;
+}
+
+/// Whether [device] looks like a compatible scale by advertised name or
+/// service UUID (matching Crema's compatibility list).
+bool isCompatibleBleScaleDevice(BleDeviceInfo device) {
+  final String name = (device.name ?? '').trim().toLowerCase();
+  if (name.contains('scale') ||
+      name.contains('icomon') ||
+      name.contains('nutri') ||
+      name.contains('coffee') ||
+      name.contains('lefu') ||
+      name.contains('unique') ||
+      name.contains('korre') ||
+      name.contains('morre') ||
+      name.contains('lorre') ||
+      name.contains('torre') ||
+      name.contains('timemore') ||
+      name.contains('black mirror') ||
+      name.contains('blackmirror') ||
+      name.contains('basic') ||
+      name.contains('kitchen') ||
+      name.startsWith('my') ||
+      name.startsWith('lf')) {
+    return true;
+  }
+  return device.advertisedServices.any(isBleScaleService);
+}
+
+/// Human-readable label for a [ScaleProtocol].
+String scaleProtocolLabel(ScaleProtocol protocol) => switch (protocol) {
+  ScaleProtocol.icomon => 'ICOMON / MY_SCALE (FFB0/FFB2)',
+  ScaleProtocol.lefu => 'Lefu / Unique Health (FFF0/FFF2)',
+  ScaleProtocol.timemore => 'TIMEMORE Black Mirror (181D/2A9D)',
+};
 
 /// Whether [uuid] belongs to the firmware-update service (`F000FFC0…`) or one
 /// of its characteristics (`F000FFC1…`, `F000FFC2…`).
@@ -196,8 +268,9 @@ bool isBleFirmwareUpdateService(String uuid) {
   return compact.startsWith(kBleFirmwareUpdateServicePrefix);
 }
 
-/// Single gate for notification/indication subscriptions: only `FFB0/FFB2` is
-/// allowed, and never anything in the firmware-update service.
+/// Single gate for notification/indication subscriptions: only supported scale
+/// channels (`FFB0/FFB2`, `FFF0/FFF2|FFF4|FFF1`, `181D/2A9D`) are allowed, and
+/// never anything in the firmware-update service (`F000FFC0`).
 bool bleSubscriptionAllowed(String serviceUuid, String characteristicUuid) {
   if (isBleFirmwareUpdateService(serviceUuid)) {
     return false;

@@ -328,20 +328,24 @@ class BrewViewState {
     return showsDecodePlaceholder ? kBrewV3WaitingDecodeText : weightText;
   }
 
-  /// Second line under the big number: `g จาก 250 g · 00:00`. While no live
-  /// values exist it shows the real BLE session status (e.g.
+  /// Second line under the big number: `g จาก 250 g · 00:00` (or `g · 00:00`
+  /// when brewing manually without a selected profile). While no live values
+  /// exist it shows the real BLE session status (e.g.
   /// `เชื่อมต่อแล้ว · MY_SCALE`) or [kBrewV3OfflineText] when disconnected.
   String get subtitle {
     final String? override = targetSubtitleText;
     if (override != null && override.isNotEmpty) {
       return override;
     }
-    if (weightGrams == null || targetGrams == null || elapsed == null) {
+    if (weightGrams == null || elapsed == null) {
       final String? status = scaleStatusText;
       if (!demoMode && status != null && status.isNotEmpty) {
         return status;
       }
       return kBrewV3OfflineText;
+    }
+    if (targetGrams == null) {
+      return 'g · $timeText';
     }
     return 'g จาก $targetText g · $timeText';
   }
